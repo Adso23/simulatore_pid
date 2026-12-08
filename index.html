@@ -2475,7 +2475,7 @@
       id: 'p1',
       title: 'Base 1 (Solo P) — Forno: Il limite dell’errore statico',
       desc: 'Usa SOLO l’azione Proporzionale (Ki = 0, Kd = 0) per portare il forno a 200 °C senza disturbi e ridurre l’errore a regime sotto il 10% (|e∞| ≤ 20 °C).',
-      note: 'Nota didattica: parti da Kp = 0.04 (y∞ = 100 °C!) e aumenta Kp osservando e∞ = 200 / (1 + 25·Kp). Anche al massimo (Kp = 0.80) resta e∞ ≈ 9.5 °C: su un sistema di Tipo 0 il solo P riduce l’errore ma NON può mai azzerarlo! Osserva anche la saturazione iniziale di u(t) a 10 V.',
+      //note: 'Nota didattica: parti da Kp = 0.04 (y∞ = 100 °C!) e aumenta Kp osservando e∞ = 200 / (1 + 25·Kp). Anche al massimo (Kp = 0.80) resta e∞ ≈ 9.5 °C: su un sistema di Tipo 0 il solo P riduce l’errore ma NON può mai azzerarlo! Osserva anche la saturazione iniziale di u(t) a 10 V.',
       load() {
         loadPlant('forno', false);
         state.r0 = 200; state.refType = 'step';
@@ -2497,7 +2497,7 @@
       id: 'p2',
       title: 'Base 2 (Solo P) — Drone: Gravità e compromesso',
       desc: 'Usa SOLO l’azione Proporzionale (Ki = 0, Kd = 0) sul drone a quota 10 m (gravità costante mg = 9.81 N): ottieni |e∞| < 2.0 m mantenendo la sovraelongazione S% < 48%.',
-      note: 'Nota didattica: la gravità è un disturbo costante a valle del regolatore. Con Kp basso il drone resta molto sotto quota; se spingi troppo Kp per ridurre e∞ ≈ 9.81/Kp, le oscillazioni (S%) esplodono! Prova a superare Kp = 8 e capirai perché nella Missione 3 servono I e D.',
+      //note: 'Nota didattica: la gravità è un disturbo costante a valle del regolatore. Con Kp basso il drone resta molto sotto quota; se spingi troppo Kp per ridurre e∞ ≈ 9.81/Kp, le oscillazioni (S%) esplodono! Prova a superare Kp = 8 e capirai perché nella Missione 3 servono I e D.',
       load() {
         loadPlant('drone', false);
         state.r0 = 10; state.refType = 'step';

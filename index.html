@@ -2699,7 +2699,7 @@
           </div>
           <p style="font-size:0.81rem; margin:6px 0 8px;">${ch.desc}</p>
           <ul class="ch-list">${checks.map(c => `<li><strong style="color:${c.ok?'var(--col-i)':'var(--col-err)'};">${c.ok?'✓':'✗'}</strong> ${c.label}</li>`).join('')}</ul>
-          <div class="ch-note" style="margin-top:8px;">${ch.note}</div>
+          ${ch.note ? `<div class="ch-note" style="margin-top:8px;">${ch.note}</div>` : ''}
         </div>
         <button type="button" class="btn primary full" data-load-ch="${ch.id}">Avvia Sfida nel Laboratorio →</button>
       `;

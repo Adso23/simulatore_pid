@@ -2759,7 +2759,7 @@
 
     const p = getPlant();
     $('plantSelect').value = id;
-    $('animTitle').textContent = `Impianto Animato — ${p.name}`;
+    $('animTitle').textContent = `Impianto — ${p.name}`;
     $('freePlantPanel').classList.toggle('hidden', id !== 'free');
     $('matTelemetryWrap').classList.toggle('hidden', id !== 'mat');
     $('toggleNsLabel').classList.toggle('hidden', id !== 'mat');

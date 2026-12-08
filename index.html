@@ -1,0 +1,3036 @@
+<!DOCTYPE html>
+
+<!--
+  Simulatore PID Interattivo — Classe 5ET
+  Copyright (c) 2026 Prof. Nicola Di Giacomo. Tutti i diritti riservati.
+  Uso consentito esclusivamente a fini didattici. Vietata la copia,
+  modifica, ridistribuzione o uso commerciale senza autorizzazione scritta
+  (L. 22 aprile 1941, n. 633 e s.m.i.).
+-->
+
+
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noai, noimageai">
+<title>Simulatore PID Interattivo — Classe 5ET</title>
+<style>
+  /* ===== PALETTE E VARIABILI TEMA INGEGNERISTICO ===== */
+  :root {
+    --navy: #003264;
+    --navy-dark: #002144;
+    --teal: #008184;
+    --teal-bg: #e6f4f4;
+    --col-p: #005abe;
+    --col-p-bg: #e8f1fb;
+    --col-i: #008746;
+    --col-i-bg: #e6f5ed;
+    --col-d: #d25f00;
+    --col-d-bg: #fcf0e6;
+    --col-err: #b90000;
+    --col-err-bg: #fbeaea;
+    --col-h: #78288c;
+    --col-h-bg: #f4eaf7;
+    --gold: #d97706;
+    --gold-bg: #fef3c7;
+
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --text: #0f172a;
+    --text-muted: #475569;
+    --shadow: 0 2px 8px rgba(0, 50, 100, 0.07);
+    --radius: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --font-math: "Cambria Math", "STIX Two Math", Georgia, "Times New Roman", serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, #004785 100%);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 3px 10px rgba(0, 33, 68, 0.25);
+    position: sticky;
+    top: 0;
+    z-index: 60;
+  }
+
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand-icon {
+    width: 40px; height: 40px; border-radius: 8px;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.3);
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.2px; }
+  .brand p { font-size: 0.77rem; color: #dbeafe; }
+
+  /* ===== TAB NAVIGATION ===== */
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tab-btn {
+    background: rgba(255,255,255,0.12);
+    color: #e2e8f0;
+    border: 1px solid rgba(255,255,255,0.24);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn:hover { background: rgba(255,255,255,0.22); color: #fff; }
+  .tab-btn.active {
+    background: #fff; color: var(--navy); border-color: #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+
+  main { max-width: 1580px; margin: 0 auto; padding: 14px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ===== BANNER SFIDA ATTIVA ===== */
+  .challenge-banner {
+    display: none;
+    background: #fffbeb;
+    border: 1.5px solid #f59e0b;
+    border-left: 5px solid var(--gold);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    box-shadow: var(--shadow);
+  }
+  .challenge-banner.visible { display: flex; }
+  .challenge-banner.passed { background: var(--col-i-bg); border-color: var(--col-i); border-left-color: var(--col-i); }
+  .cb-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 0.74rem; font-weight: 700; padding: 3px 8px;
+    border-radius: 999px; font-family: var(--font-mono);
+  }
+  .chip.ok { background: #dcfce7; color: #14532d; border: 1px solid #16a34a; }
+  .chip.ko { background: #fee2e2; color: #7f1d1d; border: 1px solid #dc2626; }
+
+  /* ===== LAYOUT LABORATORIO ===== */
+  .lab-grid {
+    display: grid;
+    grid-template-columns: 332px minmax(0, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  @media (max-width: 1080px) { .lab-grid { grid-template-columns: 1fr; } }
+
+  /* ===== CARD ===== */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .card-head {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border-soft);
+    padding: 8px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .card-head h2, .card-head h3 {
+    font-size: 0.85rem; font-weight: 700; color: var(--navy);
+    text-transform: uppercase; letter-spacing: 0.35px;
+  }
+  .card-body { padding: 11px 13px; }
+
+  /* ===== SIDEBAR ===== */
+  .sidebar { display: flex; flex-direction: column; gap: 12px; }
+  .ctrl-group { margin-bottom: 10px; }
+  .ctrl-group:last-child { margin-bottom: 0; }
+  .ctrl-label {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.79rem; font-weight: 600; color: var(--text); margin-bottom: 4px;
+  }
+  .tag-meta {
+    font-size: 0.67rem; font-weight: 700; padding: 1px 6px;
+    border-radius: 4px; text-transform: uppercase;
+  }
+
+  select, input[type="number"], input[type="text"] {
+    font-family: inherit; font-size: 0.83rem;
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 8px; background: #fff; color: var(--text);
+  }
+  select { width: 100%; cursor: pointer; font-weight: 600; }
+
+  .slider-row {
+    display: grid; grid-template-columns: 1fr 74px; gap: 8px; align-items: center;
+  }
+  input[type="range"] {
+    width: 100%; height: 6px; border-radius: 4px; accent-color: var(--teal); cursor: pointer;
+  }
+  input[type="range"].range-p { accent-color: var(--col-p); }
+  input[type="range"].range-i { accent-color: var(--col-i); }
+  input[type="range"].range-d { accent-color: var(--col-d); }
+  input[type="range"].range-err { accent-color: var(--col-err); }
+  input[type="number"].num-in {
+    width: 100%; font-family: var(--font-mono); font-size: 0.77rem; padding: 4px 6px; text-align: right;
+  }
+
+  .pid-box {
+    border-radius: 8px; padding: 8px 10px; margin-bottom: 8px;
+    border: 1px solid var(--border-soft);
+  }
+  .pid-box.p { background: var(--col-p-bg); border-left: 4px solid var(--col-p); }
+  .pid-box.i { background: var(--col-i-bg); border-left: 4px solid var(--col-i); }
+  .pid-box.d { background: var(--col-d-bg); border-left: 4px solid var(--col-d); }
+
+  /* ===== PULSANTI ===== */
+  .btn-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .btn {
+    border: 1px solid var(--border); background: #f8fafc; color: var(--navy);
+    font-size: 0.76rem; font-weight: 600; padding: 6px 10px; border-radius: 6px;
+    cursor: pointer; transition: all 0.14s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  .btn:hover { background: #e2e8f0; }
+  .btn.primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .btn.primary:hover { background: #00686b; }
+  .btn.navy { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn.navy:hover { background: var(--navy-dark); }
+  .btn.danger { background: var(--col-err-bg); color: var(--col-err); border-color: #f5b4b4; }
+  .btn.danger:hover { background: #f8d4d4; }
+  .btn.danger.active { background: var(--col-err); color: #fff; border-color: var(--col-err); }
+  .btn.sm { padding: 4px 7px; font-size: 0.71rem; }
+  .btn.full { width: 100%; }
+
+  .seg-toggle {
+    display: grid; grid-template-columns: 1fr 1fr;
+    background: #e2e8f0; padding: 2px; border-radius: 7px; gap: 2px;
+  }
+  .seg-toggle button {
+    border: none; background: transparent; padding: 5px 6px;
+    font-size: 0.73rem; font-weight: 700; color: var(--text-muted);
+    border-radius: 5px; cursor: pointer;
+  }
+  .seg-toggle button.active {
+    background: #fff; color: var(--navy); box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  .check-row {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.79rem; font-weight: 600; padding: 4px 0; cursor: pointer;
+  }
+  .check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--teal); cursor: pointer; }
+
+  details.reality-acc summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.83rem; font-weight: 700; color: var(--navy); text-transform: uppercase;
+    letter-spacing: 0.35px; padding: 9px 13px; background: #f8fafc;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  details.reality-acc[open] summary .chev { transform: rotate(180deg); }
+  .chev { transition: transform 0.2s; font-size: 0.75rem; }
+
+  .sub-panel {
+    margin-top: 6px; padding: 7px 9px; background: #f8fafc;
+    border: 1px solid var(--border-soft); border-radius: 6px;
+  }
+  .hidden { display: none !important; }
+
+  .info-pill {
+    font-size: 0.71rem; background: var(--col-h-bg); color: var(--col-h);
+    border: 1px solid #d9b6e3; padding: 4px 7px; border-radius: 5px;
+    margin-top: 4px; font-family: var(--font-mono);
+  }
+
+  /* ===== AREA PRINCIPALE ===== */
+  .main-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .canvas-wrap { position: relative; width: 100%; background: #fff; }
+  canvas { display: block; width: 100%; height: 100%; }
+
+  /* ===== TELEMETRIA LIVE MAT ===== */
+  .mat-telemetry {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border-soft);
+  }
+  @media (max-width: 780px) { .mat-telemetry { grid-template-columns: repeat(3, 1fr); } }
+  .mat-t-item {
+    background: #fff; border: 1px solid var(--border-soft); border-radius: 6px;
+    padding: 5px 8px; text-align: center;
+  }
+  .mat-t-lbl { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  .mat-t-val { font-family: var(--font-mono); font-size: 0.88rem; font-weight: 800; color: var(--navy); }
+  .mat-t-item.slip .mat-t-val { color: var(--col-d); }
+  .mat-note-bar {
+    padding: 6px 12px;
+    background: #eff6ff;
+    border-top: 1px solid #bfdbfe;
+    font-size: 0.74rem;
+    color: #1e3a8a;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+  .mat-note-bar.comp { background: var(--col-i-bg); border-top-color: #86efac; color: #14532d; }
+
+  /* ===== SCHEMA A BLOCCHI SVG INTERATTIVO ===== */
+  .svg-clickable { cursor: pointer; transition: filter 0.14s ease, opacity 0.14s ease; }
+  .svg-clickable:hover { filter: drop-shadow(0 0 4px rgba(0, 129, 132, 0.55)); }
+  .svg-selected rect.hl-target, .svg-selected circle.hl-target {
+    stroke: var(--gold) !important;
+    stroke-width: 3.4 !important;
+    filter: drop-shadow(0 0 6px rgba(217, 119, 6, 0.55));
+  }
+  .svg-selected .pill-bg {
+    fill: var(--gold-bg) !important;
+    stroke: var(--gold) !important;
+    stroke-width: 2 !important;
+  }
+  .svg-selected line.hl-line, .svg-selected polyline.hl-line {
+    stroke: var(--gold) !important;
+    stroke-width: 3.4 !important;
+  }
+
+  /* ===== BARRA DISCRETA & ISPETTORE DI LAPLACE ===== */
+  .inspector-prompt {
+    background: #f8fafc;
+    border-top: 1px dashed var(--border);
+    padding: 8px 13px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .inspector-panel {
+    border-top: 2px solid var(--navy);
+    background: #f8fafc;
+    padding: 12px 14px;
+  }
+  .insp-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+  }
+  .insp-title {
+    font-size: 0.92rem; font-weight: 800; color: var(--navy);
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .insp-badge {
+    font-size: 0.69rem; font-weight: 700; padding: 2px 8px;
+    border-radius: 999px; background: var(--gold-bg); color: #92400e; border: 1px solid #f59e0b;
+  }
+  .insp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  @media (max-width: 780px) { .insp-grid { grid-template-columns: 1fr; } }
+
+  .insp-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+  }
+  .insp-card h4 {
+    font-size: 0.7rem; font-weight: 800; color: var(--teal);
+    text-transform: uppercase; letter-spacing: 0.35px; margin-bottom: 6px;
+  }
+  .insp-card p { font-size: 0.8rem; color: var(--text); }
+
+  /* ===== RENDERING FORMULE HTML/CSS (ZERO CDN) ===== */
+  .math {
+    font-family: var(--font-math);
+    font-size: 0.98rem;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 3px;
+    line-height: 1.3;
+  }
+  .math-block {
+    margin: 5px 0;
+    padding: 6px 8px;
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 6px;
+    overflow-x: auto;
+  }
+  .mv { font-style: italic; font-weight: 600; }
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    vertical-align: middle;
+    margin: 0 3px;
+    font-size: 0.92em;
+  }
+  .frac > .num {
+    padding: 0 4px 1px;
+    border-bottom: 1.4px solid #0f172a;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .frac > .den {
+    padding: 1px 4px 0;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .math sub, .math sup { font-size: 0.72em; line-height: 0; }
+
+  /* ===== PLAYBAR ===== */
+  .playbar {
+    background: var(--card); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 8px 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    box-shadow: var(--shadow);
+  }
+  .scrubber-wrap { flex: 1; min-width: 150px; display: flex; align-items: center; }
+  .time-readout {
+    font-family: var(--font-mono); font-size: 0.8rem; font-weight: 700; color: var(--navy);
+    background: #f1f5f9; padding: 3px 8px; border-radius: 5px;
+    border: 1px solid var(--border-soft); white-space: nowrap;
+  }
+
+  /* ===== KPI METRICHE ===== */
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;
+  }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 560px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  .kpi-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-top: 3px solid var(--navy); border-radius: 8px;
+    padding: 8px 11px; box-shadow: var(--shadow);
+  }
+  .kpi-card.teal { border-top-color: var(--teal); }
+  .kpi-card.orange { border-top-color: var(--col-d); }
+  .kpi-card.red { border-top-color: var(--col-err); }
+  .kpi-card.green { border-top-color: var(--col-i); }
+  .kpi-title { font-size: 0.69rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+  .kpi-val { font-family: var(--font-mono); font-size: 1.04rem; font-weight: 800; color: var(--navy); margin-top: 2px; }
+  .kpi-sub { font-size: 0.68rem; color: var(--text-muted); font-family: var(--font-mono); }
+
+  /* ===== LEGENDA / TRACE TOGGLES ===== */
+  .trace-toggles { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 0.73rem; font-weight: 600; }
+  .trace-toggles label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; }
+  .swatch { width: 12px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  /* ===== TOOLTIP & TOAST ===== */
+  .chart-tooltip {
+    position: fixed; pointer-events: none;
+    background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+    font-family: var(--font-mono); font-size: 0.72rem;
+    padding: 6px 9px; border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    z-index: 200; display: none; white-space: nowrap;
+  }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--navy); color: #fff;
+    padding: 10px 16px; border-radius: 8px;
+    font-size: 0.83rem; font-weight: 600;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    opacity: 0; transform: translateY(12px);
+    transition: all 0.24s ease; z-index: 300; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* ===== BODE TAB ===== */
+  .bode-layout {
+    display: grid; grid-template-columns: 310px minmax(0, 1fr); gap: 14px; align-items: start;
+  }
+  @media (max-width: 960px) { .bode-layout { grid-template-columns: 1fr; } }
+  .bode-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  @media (max-width: 700px) { .bode-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .verdict-box {
+    padding: 10px 14px; border-radius: 8px; font-size: 0.85rem; font-weight: 700;
+    margin-bottom: 12px; border: 1.5px solid var(--border);
+  }
+  .verdict-box.good { background: var(--col-i-bg); color: #0b4f2b; border-color: var(--col-i); }
+  .verdict-box.warn { background: var(--col-d-bg); color: #7c3700; border-color: var(--col-d); }
+  .verdict-box.bad  { background: var(--col-err-bg); color: #7f0000; border-color: var(--col-err); }
+
+  /* ===== SFIDE TAB ===== */
+  .challenges-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px;
+  }
+  @media (max-width: 820px) { .challenges-grid { grid-template-columns: 1fr; } }
+  .ch-card {
+    background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 15px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .ch-card.done { border-color: var(--col-i); background: linear-gradient(180deg, #f3fbf6 0%, #fff 45%); }
+  .ch-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .ch-badge {
+    font-size: 0.71rem; font-weight: 800; padding: 3px 9px;
+    border-radius: 999px; text-transform: uppercase; white-space: nowrap;
+  }
+  .ch-badge.done { background: var(--col-i); color: #fff; }
+  .ch-badge.todo { background: #e2e8f0; color: #334155; }
+  .ch-list { list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 0.8rem; }
+  .ch-note {
+    font-size: 0.75rem; color: var(--text-muted); background: #f8fafc;
+    padding: 6px 9px; border-left: 3px solid var(--teal); border-radius: 4px;
+  }
+  .summary-box {
+    background: var(--card); border: 1.5px solid var(--navy); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow);
+  }
+  .summary-pre {
+    background: #f8fafc; border: 1px solid var(--border); border-radius: 6px;
+    padding: 10px 12px; font-family: var(--font-mono); font-size: 0.77rem;
+    white-space: pre-wrap; margin: 10px 0; color: var(--text);
+  }
+
+  /* ===== SPIA SATURAZIONE ===== */
+  .sat-lamp {
+    font-size: 0.69rem; font-weight: 800; padding: 2px 7px; border-radius: 999px;
+    background: #e2e8f0; color: #475569; font-family: var(--font-mono);
+  }
+  .sat-lamp.on { background: var(--col-err); color: #fff; }
+
+  @media print {
+    header { position: static; background: var(--navy) !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tabs, .btn, .playbar, .toast, .chart-tooltip { display: none !important; }
+    body { background: #fff; }
+    .tab-panel { display: none !important; }
+    #tab-sfide { display: block !important; }
+    .card, .ch-card, .summary-box { box-shadow: none; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 3v18h18"/>
+        <path d="M3 16c3-1 4-11 7-11s3 7 6 5 3-3 5-3"/>
+        <line x1="3" y1="8" x2="21" y2="8" stroke-dasharray="2 2" stroke="#93c5fd"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Simulatore PID Interattivo — Classe 5ET</h1>
+      <p>Sistemi Automatici | Prof. Nicola Di Giacomo — I.I.S. Ettore Majorana, Cesano Maderno</p>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="lab" role="tab">1. Laboratorio PID</button>
+    <button class="tab-btn" data-tab="bode" role="tab">2. Bode &amp; Stabilità</button>
+    <button class="tab-btn" data-tab="sfide" role="tab">3. Sfide Guidate</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== TAB 1: LABORATORIO PID ==================== -->
+  <section id="tab-lab" class="tab-panel active">
+    <div id="activeChallengeBanner" class="challenge-banner">
+      <div>
+        <strong id="cbTitle" style="color:var(--navy); font-size:0.88rem;">Sfida attiva</strong>
+        <div id="cbDesc" style="font-size:0.75rem; color:var(--text-muted);"></div>
+      </div>
+      <div class="cb-chips" id="cbChips"></div>
+      <button class="btn sm" id="cbCloseBtn">Chiudi sfida</button>
+    </div>
+
+    <div class="lab-grid">
+      <!-- SIDEBAR CONTROLLI -->
+      <aside class="sidebar">
+        <!-- Impianto & Riferimento -->
+        <div class="card">
+          <div class="card-head"><h2>Impianto &amp; Riferimento</h2></div>
+          <div class="card-body">
+            <div class="ctrl-group">
+              <label class="ctrl-label" for="plantSelect">Seleziona processo</label>
+              <select id="plantSelect">
+                <option value="mat">1. Nastro ELVI — MAT Trifase + Inverter V/f</option>
+                <option value="forno">2. Forno Industriale (1° ord., Tipo 0)</option>
+                <option value="drone">3. Drone in Quota (gravità costante)</option>
+                <option value="free">4. FdT Libera (1° o 2° ordine)</option>
+              </select>
+            </div>
+
+            <!-- Parametri FdT Libera -->
+            <div id="freePlantPanel" class="sub-panel hidden">
+              <div class="ctrl-group">
+                <span class="ctrl-label">Ordine del processo</span>
+                <div class="seg-toggle" id="freeOrderToggle">
+                  <button type="button" data-order="1" class="active">1° Ordine</button>
+                  <button type="button" data-order="2">2° Ordine</button>
+                </div>
+              </div>
+              <label class="check-row">
+                <span>Aggiungi integratore (1/s)</span>
+                <input type="checkbox" id="freeIntCheck">
+              </label>
+              <div class="ctrl-group">
+                <div class="ctrl-label"><span>Guadagno K</span><span id="freeKVal" style="font-family:var(--font-mono)">2.0</span></div>
+                <input type="range" id="freeK" min="0.2" max="15" step="0.1" value="2.0">
+              </div>
+              <div id="freeOrd1Box" class="ctrl-group">
+                <div class="ctrl-label"><span>Costante di tempo τ [s]</span><span id="freeTauVal" style="font-family:var(--font-mono)">1.5</span></div>
+                <input type="range" id="freeTau" min="0.1" max="10" step="0.1" value="1.5">
+              </div>
+              <div id="freeOrd2Box" class="hidden">
+                <div class="ctrl-group">
+                  <div class="ctrl-label"><span>Pulsazione naturale ωn [rad/s]</span><span id="freeWnVal" style="font-family:var(--font-mono)">2.0</span></div>
+                  <input type="range" id="freeWn" min="0.3" max="10" step="0.1" value="2.0">
+                </div>
+                <div class="ctrl-group">
+                  <div class="ctrl-label"><span>Smorzamento ζ</span><span id="freeZetaVal" style="font-family:var(--font-mono)">0.70</span></div>
+                  <input type="range" id="freeZeta" min="0.1" max="2.5" step="0.05" value="0.70">
+                </div>
+              </div>
+            </div>
+
+            <div class="ctrl-group" style="margin-top:8px;">
+              <button type="button" id="quickDistBtn" class="btn danger full">📦 Appoggia pacco (Disturbo)</button>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">Segnale di riferimento r(t)</span>
+              <div class="seg-toggle" id="refTypeToggle">
+                <button type="button" data-ref="step" class="active">Gradino</button>
+                <button type="button" data-ref="ramp">Rampa</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <div class="ctrl-label"><span id="r0Label">Setpoint fisico y_des [rpm]</span></div>
+              <div class="slider-row">
+                <input type="range" id="r0Slider" min="150" max="1500" step="10" value="1000">
+                <input type="number" id="r0Num" class="num-in" value="1000" step="10">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Regolatore PID -->
+        <div class="card">
+          <div class="card-head">
+            <h2>Regolatore PID — C(s)</h2>
+            <span id="pidTypeBadge" style="font-size:0.7rem; font-weight:800; color:var(--teal); font-family:var(--font-mono);">PID</span>
+          </div>
+          <div class="card-body">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Notazione parametri</span>
+              <div class="seg-toggle" id="notationToggle">
+                <button type="button" data-not="par" class="active">Parallela (Kp,Ki,Kd)</button>
+                <button type="button" data-not="isa">ISA / TIA (Kp,Ti,Td)</button>
+              </div>
+            </div>
+
+            <div class="ctrl-group">
+              <span class="ctrl-label">Preset rapidi</span>
+              <div class="btn-row" id="presetRow"></div>
+            </div>
+
+            <!-- P -->
+            <div class="pid-box p">
+              <div class="ctrl-label">
+                <span style="color:var(--col-p);"><strong>Kp</strong> — Proporzionale</span>
+                <span class="tag-meta" style="background:#dbeafe; color:var(--col-p);">Presente</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="kpSlider" class="range-p" min="0" max="0.2" step="0.001" value="0.025">
+                <input type="number" id="kpNum" class="num-in" value="0.025" step="0.001" min="0">
+              </div>
+            </div>
+
+            <!-- I -->
+            <div class="pid-box i">
+              <div class="ctrl-label">
+                <span style="color:var(--col-i);"><strong id="iParamName">Ki</strong> — Integrale</span>
+                <span class="tag-meta" style="background:#dcfce7; color:var(--col-i);">Passato</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="iSlider" class="range-i" min="0" max="0.6" step="0.002" value="0.055">
+                <input type="number" id="iNum" class="num-in" value="0.055" step="0.002" min="0">
+              </div>
+              <div id="tiHint" style="font-size:0.68rem; color:var(--col-i); font-family:var(--font-mono); margin-top:2px;"></div>
+            </div>
+
+            <!-- D -->
+            <div class="pid-box d">
+              <div class="ctrl-label">
+                <span style="color:var(--col-d);"><strong id="dParamName">Kd</strong> — Derivativa</span>
+                <span class="tag-meta" style="background:#ffedd5; color:var(--col-d);">Futuro</span>
+              </div>
+              <div class="slider-row">
+                <input type="range" id="dSlider" class="range-d" min="0" max="0.05" step="0.0005" value="0.0025">
+                <input type="number" id="dNum" class="num-in" value="0.0025" step="0.0005" min="0">
+              </div>
+              <div id="tdHint" style="font-size:0.68rem; color:var(--col-d); font-family:var(--font-mono); margin-top:2px;"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interruttori di Realtà -->
+        <div class="card">
+          <details class="reality-acc" open>
+            <summary>
+              <span>Interruttori di Realtà</span>
+              <span class="chev">▼</span>
+            </summary>
+            <div class="card-body">
+              <!-- Disturbo -->
+              <label class="check-row">
+                <span style="color:var(--col-err);">Disturbo di carico D(s)</span>
+                <input type="checkbox" id="distCheck">
+              </label>
+              <div id="distSub" class="sub-panel hidden">
+                <div class="ctrl-group">
+                  <div class="ctrl-label"><span id="distAmpLabel">Ampiezza d</span><span id="distAmpVal" style="font-family:var(--font-mono)">120 rpm</span></div>
+                  <input type="range" id="distAmpSlider" class="range-err" min="0" max="300" step="10" value="120">
+                </div>
+                <div class="ctrl-group">
+                  <div class="ctrl-label"><span>Istante td [s]</span><span id="distTimeVal" style="font-family:var(--font-mono)">5.0 s</span></div>
+                  <input type="range" id="distTimeSlider" class="range-err" min="0.5" max="11" step="0.2" value="5.0">
+                </div>
+              </div>
+
+              <!-- Trasduttore reale H -->
+              <label class="check-row" style="margin-top:6px;">
+                <span style="color:var(--col-h);">Trasduttore reale (H ≠ 1, 0–10 V)</span>
+                <input type="checkbox" id="hCheck">
+              </label>
+              <div id="hInfo" class="info-pill hidden"></div>
+
+              <!-- Rumore sensore -->
+              <label class="check-row" style="margin-top:6px;">
+                <span>Rumore sul sensore</span>
+                <input type="checkbox" id="noiseCheck">
+              </label>
+              <div id="noiseSub" class="sub-panel hidden">
+                <div class="ctrl-group">
+                  <div class="ctrl-label"><span>Intensità rumore</span><span id="noiseVal" style="font-family:var(--font-mono)">15 rpm</span></div>
+                  <input type="range" id="noiseSlider" min="1" max="60" step="1" value="15">
+                </div>
+                <button type="button" id="regenNoiseBtn" class="btn sm full">Rigenera sequenza rumore</button>
+              </div>
+
+              <!-- Filtro derivativo Tf -->
+              <label class="check-row" style="margin-top:6px;">
+                <span>Filtro derivativo (1 + s·Tf)</span>
+                <input type="checkbox" id="tfCheck" checked>
+              </label>
+              <div id="tfSub" class="sub-panel">
+                <div class="ctrl-label">
+                  <span>Costante filtro Tf [s]</span>
+                  <span id="tfVal" style="font-family:var(--font-mono)">0.050 s</span>
+                </div>
+                <input type="range" id="tfSlider" min="0.005" max="0.8" step="0.005" value="0.05">
+              </div>
+
+              <!-- Saturazione & Anti-Windup -->
+              <label class="check-row" style="margin-top:6px;">
+                <span>Saturazione attuatore <span id="satLamp" class="sat-lamp">OK</span></span>
+                <input type="checkbox" id="satCheck" checked>
+              </label>
+              <div id="satSub" class="sub-panel">
+                <div id="satRangeText" style="font-size:0.71rem; font-family:var(--font-mono); color:var(--text-muted); margin-bottom:4px;">Limiti: [0, 11.0] V (0–55 Hz)</div>
+                <label class="check-row" style="padding:0;">
+                  <span style="font-size:0.76rem;">Anti-Windup (clamping)</span>
+                  <input type="checkbox" id="awCheck" checked>
+                </label>
+              </div>
+            </div>
+          </details>
+        </div>
+      </aside>
+
+      <!-- AREA PRINCIPALE -->
+      <div class="main-col">
+        <!-- SCHEMA A BLOCCHI SVG INTERATTIVO + ISPETTORE DI LAPLACE -->
+        <div class="card">
+          <div class="card-head">
+            <h3>Schema a Blocchi Interattivo</h3>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span id="hModeTag" style="font-size:0.71rem; font-weight:700; color:var(--text-muted);">Retroazione unitaria (H = 1, scalato su PLC)</span>
+              <button type="button" id="btnQuickLW" class="btn sm">Mostra L(s) e W(s)</button>
+            </div>
+          </div>
+          <div style="padding:8px 6px 4px; background:#fff; overflow-x:auto;">
+            <svg id="blockSvg" viewBox="0 0 920 245" width="100%" style="min-width:640px; max-height:245px; display:block; margin:0 auto;"></svg>
+          </div>
+          <!-- Barra discreta (visibile di default quando l'ispettore è chiuso) -->
+          <div id="inspectorPrompt" class="inspector-prompt">
+            <span>🔍 <strong>Modalità Ispettore Laplace:</strong> clicca su una qualsiasi linea di segnale (<em>R, E, U, F, D, Y, Y<sub>m</sub></em>), su un nodo sommatore o su un blocco dello schema per visualizzare la sua formula nel dominio di Laplace.</span>
+          </div>
+          <!-- Riquadro Ispettore Laplace (aperto SOLO on click) -->
+          <div id="inspectorPanel" class="inspector-panel hidden">
+            <div class="insp-head">
+              <div class="insp-title">
+                <span id="inspTitleText">Ispettore di Laplace</span>
+                <span id="inspBadge" class="insp-badge">Segnale</span>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="inspBtnLW" class="btn sm primary">Mostra catena L(s) e W(s)</button>
+                <button type="button" id="inspCloseBtn" class="btn sm danger">× Chiudi</button>
+              </div>
+            </div>
+            <div id="inspBody" class="insp-grid"></div>
+          </div>
+        </div>
+
+        <!-- IMPIANTO ANIMATO + TELEMETRIA MAT -->
+        <div class="card">
+          <div class="card-head">
+            <h3 id="animTitle">Impianto Animato — Nastro ELVI (MAT Trifase + Inverter V/f)</h3>
+            <span id="animBadge" style="font-size:0.73rem; font-family:var(--font-mono); font-weight:700; color:var(--teal);">t = 0.00 s</span>
+          </div>
+          <div class="canvas-wrap" style="height:220px;">
+            <canvas id="plantCanvas"></canvas>
+          </div>
+          <!-- Telemetria dedicata al MAT (visibile solo quando plantId === 'mat') -->
+          <div id="matTelemetryWrap">
+            <div class="mat-telemetry">
+              <div class="mat-t-item"><div class="mat-t-lbl">Freq. f</div><div class="mat-t-val" id="telF">33.3 Hz</div></div>
+              <div class="mat-t-item"><div class="mat-t-lbl">Tensione V</div><div class="mat-t-val" id="telV">267 V</div></div>
+              <div class="mat-t-item"><div class="mat-t-lbl">Vel. sincrona n<sub>s</sub></div><div class="mat-t-val" id="telNs">1000 rpm</div></div>
+              <div class="mat-t-item"><div class="mat-t-lbl">Vel. rotore n</div><div class="mat-t-val" id="telN">1000 rpm</div></div>
+              <div class="mat-t-item slip"><div class="mat-t-lbl">Scorrimento s<sub>slip</sub></div><div class="mat-t-val" id="telSlip">0.0 %</div></div>
+              <div class="mat-t-item"><div class="mat-t-lbl">Vel. nastro</div><div class="mat-t-val" id="telBelt">0.42 m/s</div></div>
+            </div>
+            <div id="matNoteBar" class="mat-note-bar">
+              <span><strong>MAT 4 poli</strong> (<em>p</em> = 2 coppie polari, 400 V / 50 Hz, <em>n</em><sub>s,nom</sub> = 1500 rpm, V/f = 8 V/Hz, riduttore <em>i</em> = 15, rullo Ø 120 mm). Nota: lo scorrimento è indicato con <strong>s<sub>slip</sub></strong> per distinguerlo dalla variabile di Laplace <strong>s</strong>.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA CONTROLLI TEMPORALI -->
+        <div class="playbar">
+          <button type="button" id="btnPlay" class="btn primary">▶ Play</button>
+          <button type="button" id="btnPause" class="btn">❚❚ Pausa</button>
+          <button type="button" id="btnReset" class="btn">↺ Reset</button>
+          <button type="button" id="btnSpeed" class="btn sm" title="Cicla velocità 0.5x / 1x / 2x">1x</button>
+          <div class="scrubber-wrap">
+            <input type="range" id="timeScrubber" min="0" max="1000" value="1000">
+          </div>
+          <span id="timeReadout" class="time-readout">t = 12.00 / 12.00 s</span>
+        </div>
+
+        <!-- CRUSCOTTO METRICHE KPI -->
+        <div class="kpi-grid">
+          <div class="kpi-card teal">
+            <div class="kpi-title">Tempo salita t<sub>r</sub> (10–90%)</div>
+            <div class="kpi-val" id="kpiTr">—</div>
+            <div class="kpi-sub">Risposta iniziale</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-title">Sovraelongazione S%</div>
+            <div class="kpi-val" id="kpiOs">—</div>
+            <div class="kpi-sub">Overshoot iniziale</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-title">Assestamento t<sub>s</sub> (±2%)</div>
+            <div class="kpi-val" id="kpiTs">—</div>
+            <div class="kpi-sub" id="kpiTsSub">Entro banda ±2%</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-title">Errore a regime e<sub>∞</sub></div>
+            <div class="kpi-val" id="kpiEinf">—</div>
+            <div class="kpi-sub" id="kpiEinfSub">A fine orizzonte</div>
+          </div>
+          <div class="kpi-card green" id="kpiStateCard">
+            <div class="kpi-title" id="kpiExtraTitle">Stato / s<sub>slip,∞</sub></div>
+            <div class="kpi-val" id="kpiState" style="font-size:0.94rem;">Stabile</div>
+            <div class="kpi-sub" id="kpiStateSub">s_slip = 0.0 %</div>
+          </div>
+        </div>
+
+        <!-- GRAFICO 1: y(t) vs r(t) -->
+        <div class="card">
+          <div class="card-head">
+            <h3>1. Uscita y(t) vs Riferimento r(t)</h3>
+            <div class="trace-toggles">
+              <span><i class="swatch" style="background:#003264;"></i> y(t)</span>
+              <span><i class="swatch" style="background:#0f172a; border-top:2px dashed #0f172a; height:0;"></i> r(t)</span>
+              <label id="toggleNsLabel"><input type="checkbox" id="showNs" checked> <i class="swatch" style="background:#d25f00; border-top:2px dotted #d25f00; height:0;"></i> n<sub>s</sub>(t) sincrona</label>
+              <span><i class="swatch" style="background:#94a3b8; opacity:0.6;"></i> Banda ±2%</span>
+            </div>
+          </div>
+          <div class="canvas-wrap" style="height:215px;">
+            <canvas id="chartY"></canvas>
+          </div>
+        </div>
+
+        <!-- GRAFICO 2: e(t) con area integrale -->
+        <div class="card">
+          <div class="card-head">
+            <h3>2. Errore e(t) = r(t) − y<sub>m</sub>(t) &amp; Area Integrale</h3>
+            <div class="trace-toggles">
+              <span><i class="swatch" style="background:var(--col-err);"></i> e(t)</span>
+              <span><i class="swatch" style="background:rgba(0,135,70,0.35); height:8px;"></i> Area +</span>
+              <span><i class="swatch" style="background:rgba(185,0,0,0.28); height:8px;"></i> Area −</span>
+            </div>
+          </div>
+          <div class="canvas-wrap" style="height:175px;">
+            <canvas id="chartE"></canvas>
+          </div>
+        </div>
+
+        <!-- GRAFICO 3: u(t) scomposto -->
+        <div class="card">
+          <div class="card-head">
+            <h3>3. Comando Attuatore u(t) — Scomposizione P / I / D</h3>
+            <div class="trace-toggles">
+              <label><input type="checkbox" id="showUtot" checked> <i class="swatch" style="background:#0f172a;"></i> u<sub>tot</sub></label>
+              <label><input type="checkbox" id="showUp" checked> <i class="swatch" style="background:var(--col-p);"></i> u<sub>P</sub></label>
+              <label><input type="checkbox" id="showUi" checked> <i class="swatch" style="background:var(--col-i);"></i> u<sub>I</sub></label>
+              <label><input type="checkbox" id="showUd" checked> <i class="swatch" style="background:var(--col-d);"></i> u<sub>D</sub></label>
+            </div>
+          </div>
+          <div class="canvas-wrap" style="height:195px;">
+            <canvas id="chartU"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: BODE & STABILITÀ ==================== -->
+  <section id="tab-bode" class="tab-panel">
+    <div class="bode-layout">
+      <aside class="sidebar">
+        <div class="card">
+          <div class="card-head"><h2>Controlli PID (Sincronizzati)</h2></div>
+          <div class="card-body">
+            <p style="font-size:0.76rem; color:var(--text-muted); margin-bottom:10px;">
+              Varia i parametri per vedere in diretta come l'azione <strong style="color:var(--col-i)">I</strong> riduce la fase (polo nell'origine) e l'azione <strong style="color:var(--col-d)">D</strong> la anticipa aumentando <em>m<sub>φ</sub></em>.
+            </p>
+            <div class="pid-box p">
+              <div class="ctrl-label"><span style="color:var(--col-p);"><strong>Kp</strong></span><span id="bodeKpVal" style="font-family:var(--font-mono)"></span></div>
+              <input type="range" id="bodeKp" class="range-p">
+            </div>
+            <div class="pid-box i">
+              <div class="ctrl-label"><span style="color:var(--col-i);"><strong id="bodeIName">Ki</strong></span><span id="bodeIVal" style="font-family:var(--font-mono)"></span></div>
+              <input type="range" id="bodeI" class="range-i">
+            </div>
+            <div class="pid-box d">
+              <div class="ctrl-label"><span style="color:var(--col-d);"><strong id="bodeDName">Kd</strong></span><span id="bodeDVal" style="font-family:var(--font-mono)"></span></div>
+              <input type="range" id="bodeD" class="range-d">
+            </div>
+            <div class="ctrl-group" style="margin-top:8px;">
+              <div class="ctrl-label"><span>Filtro derivativo Tf [s]</span><span id="bodeTfVal" style="font-family:var(--font-mono)"></span></div>
+              <input type="range" id="bodeTf" min="0.005" max="0.8" step="0.005">
+            </div>
+            <div class="sub-panel" style="font-size:0.74rem; font-family:var(--font-mono); color:var(--navy);">
+              <strong>Impianto:</strong> <span id="bodePlantName"></span><br>
+              <strong>Catena aperta:</strong> L(jω) = C(jω)·G(jω)·H<br>
+              <strong>Trasduttore H:</strong> <span id="bodeHVal"></span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <div>
+        <div id="bodeVerdict" class="verdict-box good">Analisi stabilità in corso...</div>
+        <div class="bode-kpi-grid">
+          <div class="kpi-card teal">
+            <div class="kpi-title">Pulsazione taglio ω<sub>c</sub></div>
+            <div class="kpi-val" id="bodeWc">—</div>
+            <div class="kpi-sub">|L(jω<sub>c</sub>)| = 0 dB</div>
+          </div>
+          <div class="kpi-card red">
+            <div class="kpi-title">Inversione fase ω<sub>π</sub></div>
+            <div class="kpi-val" id="bodeWpi">—</div>
+            <div class="kpi-sub">∠L(jω<sub>π</sub>) = −180°</div>
+          </div>
+          <div class="kpi-card green">
+            <div class="kpi-title">Margine di Fase m<sub>φ</sub></div>
+            <div class="kpi-val" id="bodePm">—</div>
+            <div class="kpi-sub">Ottimale: 45° – 60°</div>
+          </div>
+          <div class="kpi-card orange">
+            <div class="kpi-title">Margine Guadagno m<sub>K</sub></div>
+            <div class="kpi-val" id="bodeGm">—</div>
+            <div class="kpi-sub">Consigliato: &gt; 6 dB</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <div class="card-head">
+            <h3>Diagramma di Bode — Modulo |L(jω)| [dB]</h3>
+            <span style="font-size:0.72rem; color:var(--text-muted);">Scala logaritmica: 0.01 → 1000 rad/s</span>
+          </div>
+          <div class="canvas-wrap" style="height:245px;"><canvas id="bodeMagCanvas"></canvas></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Diagramma di Bode — Fase ∠L(jω) [°]</h3>
+            <span style="font-size:0.72rem; color:var(--col-err); font-weight:700;">Soglia critica: −180°</span>
+          </div>
+          <div class="canvas-wrap" style="height:245px;"><canvas id="bodePhaseCanvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: SFIDE GUIDATE ==================== -->
+  <section id="tab-sfide" class="tab-panel">
+    <div class="challenges-grid" id="challengesGrid"></div>
+
+    <div class="summary-box">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+        <h2 style="font-size:1.0rem; color:var(--navy);">Riepilogo Studente — Classe 5ET (Classroom / Stampa PDF)</h2>
+        <div class="btn-row">
+          <button type="button" id="btnCopySummary" class="btn primary">Copia testo</button>
+          <button type="button" id="btnPrintSummary" class="btn navy">Stampa / Salva PDF</button>
+        </div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+        <label style="font-size:0.82rem; font-weight:600;">
+          Nome e Cognome:
+          <input type="text" id="studentName" placeholder="Es. Mario Rossi" style="width:220px; margin-left:4px;">
+        </label>
+        <label style="font-size:0.82rem; font-weight:600;">
+          Classe:
+          <input type="text" id="studentClass" value="5ET" style="width:90px; margin-left:4px;">
+        </label>
+      </div>
+      <pre id="summaryPre" class="summary-pre"></pre>
+    </div>
+  </section>
+</main>
+
+<div id="chartTooltip" class="chart-tooltip"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+   * 1. CONFIGURAZIONE DEI 4 IMPIANTI
+   * ========================================================================= */
+  const PLANTS = {
+    mat: {
+      id: 'mat',
+      name: 'Nastro ELVI — MAT Trifase + Inverter V/f',
+      shortName: 'MAT + Inverter V/f',
+      sensorName: 'Encoder + f/V',
+      unit: 'rpm',
+      uUnit: 'V',
+      yMin: 0, yMax: 1500,
+      defaultR0: 1000, r0Min: 150, r0Max: 1500, r0Step: 10,
+      Tmax: 12.0, dt: 0.005,
+      uMin: 0, uMax: 11.0, // 0-11 V -> 0-55 Hz (margine sovrafrequenza per scorrimento)
+      satDesc: '[0, 11.0] V  (0–55 Hz)',
+      // Parametri MAT 4 poli (p=2) + Inverter V/f (8 V/Hz)
+      pPairs: 2, vPerHz: 8.0, vMax: 400.0,
+      kInv: 5.0, tauInv: 0.08,   // G_inv(s) = 5 / (1 + 0.08s) [Hz/V]
+      kMat: 30.0, tauMat: 0.80,  // G_mat(s) = 30 / (1 + 0.8s) [rpm/Hz]
+      gearRatio: 15.0, rollerDiam: 0.12, // m
+      distBtnText: 'Appoggia pacco (Disturbo)',
+      distUnit: 'rpm', distDefaultAmp: 120, distMin: 0, distMax: 300, distStep: 10, distTime: 5.0,
+      noiseDefault: 15, noiseMax: 60,
+      hReal: 10 / 1500, // 0.00667 V/rpm
+      kpMax: 0.12, kiMax: 0.55, kdMax: 0.025,
+      presets: [
+        { key: 'p',   label: 'Solo P (calo slip)', kp: 0.040, ki: 0.000, kd: 0.0000, cls: '' },
+        { key: 'pi',  label: 'PI (recupera slip)', kp: 0.015, ki: 0.035, kd: 0.0000, cls: '' },
+        { key: 'pid', label: 'PID ottimale',       kp: 0.025, ki: 0.055, kd: 0.0025, cls: 'primary' },
+        { key: 'agg', label: 'PI aggressivo',      kp: 0.055, ki: 0.420, kd: 0.0000, cls: 'danger' }
+      ]
+    },
+    forno: {
+      id: 'forno',
+      name: 'Forno Industriale (1° ordine, Tipo 0)',
+      shortName: 'Forno Industriale',
+      sensorName: 'Termocoppia',
+      unit: '°C',
+      uUnit: 'V',
+      yMin: 0, yMax: 250,
+      defaultR0: 200, r0Min: 20, r0Max: 240, r0Step: 5,
+      Tmax: 15.0, dt: 0.005,
+      uMin: 0, uMax: 10.0,
+      satDesc: '[0, 10.0] V  (0–100% pot.)',
+      K: 25.0, tau: 2.0, // 0-10 V -> 0-250 °C
+      distBtnText: 'Apri sportello (Disturbo)',
+      distUnit: '°C', distDefaultAmp: 40, distMin: 0, distMax: 100, distStep: 5, distTime: 7.0,
+      noiseDefault: 3, noiseMax: 15,
+      hReal: 10 / 250, // 0.04 V/°C
+      kpMax: 0.80, kiMax: 1.00, kdMax: 0.25,
+      presets: [
+        { key: 'p',   label: 'Solo P',        kp: 0.16, ki: 0.00, kd: 0.00, cls: '' },
+        { key: 'pi',  label: 'PI',            kp: 0.14, ki: 0.12, kd: 0.00, cls: '' },
+        { key: 'pid', label: 'PID ottimale',  kp: 0.20, ki: 0.16, kd: 0.03, cls: 'primary' },
+        { key: 'agg', label: 'PI aggressivo', kp: 0.06, ki: 0.75, kd: 0.00, cls: 'danger' }
+      ]
+    },
+    drone: {
+      id: 'drone',
+      name: 'Drone in Quota (2° ordine + gravità)',
+      shortName: 'Drone in Quota',
+      sensorName: 'Altimetro',
+      unit: 'm',
+      uUnit: 'N',
+      yMin: 0, yMax: 20,
+      defaultR0: 10, r0Min: 1, r0Max: 18, r0Step: 0.5,
+      Tmax: 15.0, dt: 0.005,
+      uMin: 0, uMax: 35.0,
+      satDesc: '[0, 35.0] N  (spinta rotori)',
+      mass: 1.0, drag: 0.8, gravity: 9.81,
+      distBtnText: 'Raffica di vento (Disturbo)',
+      distUnit: 'N', distDefaultAmp: 4.0, distMin: 0, distMax: 12, distStep: 0.5, distTime: 7.5,
+      noiseDefault: 0.2, noiseMax: 1.5,
+      hReal: 10 / 20, // 0.5 V/m
+      kpMax: 30.0, kiMax: 20.0, kdMax: 15.0,
+      presets: [
+        { key: 'p',   label: 'Solo P',        kp: 8.0,  ki: 0.0,  kd: 0.0, cls: '' },
+        { key: 'pd',  label: 'PD (cade!)',    kp: 8.0,  ki: 0.0,  kd: 5.0, cls: '' },
+        { key: 'pid', label: 'PID ottimale',  kp: 11.0, ki: 4.0,  kd: 6.5, cls: 'primary' },
+        { key: 'agg', label: 'Troppo nervoso',kp: 22.0, ki: 18.0, kd: 1.0, cls: 'danger' }
+      ]
+    },
+    free: {
+      id: 'free',
+      name: 'FdT Libera (Personalizzata)',
+      shortName: 'FdT Libera',
+      sensorName: 'Trasduttore H',
+      unit: 'u.a.',
+      uUnit: 'V',
+      yMin: 0, yMax: 20,
+      defaultR0: 10, r0Min: 1, r0Max: 18, r0Step: 0.5,
+      Tmax: 15.0, dt: 0.005,
+      uMin: -100, uMax: 100,
+      satDesc: '[−100, +100] V',
+      distBtnText: 'Applica disturbo',
+      distUnit: 'V', distDefaultAmp: 3.0, distMin: 0, distMax: 15, distStep: 0.5, distTime: 7.5,
+      noiseDefault: 0.25, noiseMax: 2.0,
+      hReal: 10 / 20,
+      kpMax: 20.0, kiMax: 20.0, kdMax: 10.0,
+      presets: [
+        { key: 'p',   label: 'Solo P',        kp: 2.0,  ki: 0.0,  kd: 0.0, cls: '' },
+        { key: 'pi',  label: 'PI',            kp: 1.8,  ki: 1.5,  kd: 0.0, cls: '' },
+        { key: 'pid', label: 'PID ottimale',  kp: 2.5,  ki: 1.8,  kd: 0.6, cls: 'primary' },
+        { key: 'agg', label: 'Troppo nervoso',kp: 10.0, ki: 14.0, kd: 0.1, cls: 'danger' }
+      ]
+    }
+  };
+
+  /* =========================================================================
+   * 2. STATO APPLICAZIONE
+   * ========================================================================= */
+  const state = {
+    tab: 'lab',
+    plantId: 'mat',
+    notation: 'par', // 'par' | 'isa'
+    kp: 0.025, ki: 0.055, kd: 0.0025,
+    refType: 'step', r0: 1000,
+    distOn: false, distAmp: 120, distTime: 5.0,
+    hNonUnit: false,
+    noiseOn: false, noiseAmp: 15, noiseSeed: 42,
+    tfOn: true, tf: 0.05,
+    satOn: true, antiWindup: true,
+    // FdT libera
+    freeOrder: 1, freeInt: false, freeK: 2.0, freeTau: 1.5, freeWn: 2.0, freeZeta: 0.7,
+    // Tracce grafici
+    showNs: true, showUtot: true, showUp: true, showUi: true, showUd: true,
+    // Ispettore Laplace (chiuso di default!)
+    inspKey: null, // null | 'R' | 'sum1' | 'E' | 'C' | 'U' | 'Ginv' | 'F' | 'sum2' | 'D' | 'Feq' | 'Gmat' | 'G' | 'Y' | 'H' | 'Ym' | 'LW'
+    // Animazione
+    playing: false, speed: 1, curIdx: 0, lastFrameTs: 0,
+    beltOffset: 0, propAngle: 0, boxDropY: 0,
+    // Sfide
+    activeChallengeId: null,
+    completedChallenges: {},
+    // Dati calcolati
+    sim: null, metrics: null, bode: null
+  };
+
+  /* =========================================================================
+   * 3. RUMORE DETERMINISTICO (Mulberry32 + Box-Muller)
+   * ========================================================================= */
+  const noiseBuf = new Float32Array(4096);
+  function genNoise(seed) {
+    let a = seed >>> 0;
+    const rand = () => {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+    for (let i = 0; i < noiseBuf.length; i += 2) {
+      const u1 = Math.max(1e-7, rand()), u2 = rand();
+      const m = Math.sqrt(-2 * Math.log(u1));
+      noiseBuf[i] = m * Math.cos(2 * Math.PI * u2);
+      noiseBuf[i + 1] = m * Math.sin(2 * Math.PI * u2);
+    }
+  }
+  genNoise(state.noiseSeed);
+
+  /* =========================================================================
+   * 4. HELPER DOM & MATEMATICA HTML/CSS
+   * ========================================================================= */
+  const $ = id => document.getElementById(id);
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fmt = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '∞';
+  const frac = (n, d) => `<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+  const mv = s => `<span class="mv">${s}</span>`;
+  const getPlant = () => PLANTS[state.plantId];
+  const getH = () => state.hNonUnit ? getPlant().hReal : 1.0;
+  const getTfEff = () => state.tfOn ? state.tf : 0.008;
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function getPidLabel() {
+    const p = state.kp > 1e-6, i = state.ki > 1e-6, d = state.kd > 1e-6;
+    return (p ? 'P' : '') + (i ? 'I' : '') + (d ? 'D' : '') || 'OFF';
+  }
+
+  /* =========================================================================
+   * 5. MOTORE DI SIMULAZIONE RK4 (RUNGE-KUTTA 4° ORDINE)
+   * ========================================================================= */
+  function refPhysical(t, p) {
+    if (state.refType === 'step') return state.r0;
+    const slope = state.r0 / (0.6 * p.Tmax);
+    return Math.min(state.r0 * 1.25, slope * t);
+  }
+
+  function runSimulation() {
+    const p = getPlant();
+    const dt = p.dt;
+    const N = Math.floor(p.Tmax / dt) + 1;
+    const H = getH();
+    const tfEff = Math.max(getTfEff(), 1.5 * dt);
+    const CLAMP_Y = Math.max(p.yMax * 6, 200);
+
+    const tArr = new Float32Array(N);
+    const rPhysArr = new Float32Array(N);
+    const rArr = new Float32Array(N);
+    const yArr = new Float32Array(N);
+    const ymArr = new Float32Array(N);
+    const eArr = new Float32Array(N);
+    const uTotArr = new Float32Array(N);
+    const uPArr = new Float32Array(N);
+    const uIArr = new Float32Array(N);
+    const uDArr = new Float32Array(N);
+    const fArr = new Float32Array(N);   // Frequenza inverter [Hz] (MAT)
+    const nsArr = new Float32Array(N);  // Velocità sincrona [rpm] (MAT)
+    const posArr = new Float32Array(N); // Posizione lineare nastro [px] (MAT)
+    let beltPos = 0;
+
+
+    // Stato: [x1, x2, x3, xi, xd]
+    // Per MAT: x1 = n (rpm rotore), x2 = f (Hz inverter)
+    let st = [0, 0, 0, 0, 0];
+    let diverged = false;
+    let saturatedAny = false;
+
+    function ctrl(rSig, yPhys, xi, xd, nVal) {
+      const ym = H * (yPhys + nVal);
+      const e = rSig - ym;
+      const up = state.kp * e;
+      const ui = state.ki * xi;
+      const ud = state.kd * (e - xd) / tfEff;
+      const uRaw = up + ui + ud;
+      let u = uRaw, isSat = false;
+      if (state.satOn) {
+        if (u > p.uMax) { u = p.uMax; isSat = true; }
+        else if (u < p.uMin) { u = p.uMin; isSat = true; }
+      }
+      return { ym, e, up, ui, ud, uRaw, u, isSat };
+    }
+
+    function derivs(s, t, nVal) {
+      const rSig = H * refPhysical(t, p);
+      const c = ctrl(rSig, s[0], s[3], s[4], nVal);
+      const dActive = state.distOn && t >= state.distTime;
+
+      let dx1 = 0, dx2 = 0, dx3 = 0;
+
+      if (p.id === 'mat') {
+        // Blocco 1: Inverter V/f -> G_inv(s) = kInv / (1 + s*tauInv)
+        const fInv = s[1];
+        dx2 = (p.kInv * c.u - fInv) / p.tauInv;
+        // Nodo disturbo di carico meccanico tra Inverter e MAT (sottrae scorrimento equivalente)
+        const dSlipHz = dActive ? (state.distAmp / p.kMat) : 0;
+        const fEq = fInv - dSlipHz;
+        // Blocco 2: MAT + Nastro -> G_mat(s) = kMat / (1 + s*tauMat)
+        dx1 = (p.kMat * fEq - s[0]) / p.tauMat;
+      } else if (p.id === 'forno') {
+        const dTemp = dActive ? state.distAmp : 0;
+        dx1 = (p.K * c.u - dTemp - s[0]) / p.tau;
+      } else if (p.id === 'drone') {
+        const dWind = dActive ? state.distAmp : 0;
+        dx1 = s[1];
+        dx2 = (c.u - p.mass * p.gravity - dWind - p.drag * s[1]) / p.mass;
+        if (s[0] <= 0 && dx2 < 0 && s[1] <= 0) { dx1 = 0; dx2 = 0; }
+      } else {
+        const K = state.freeK;
+        const dVal = dActive ? state.distAmp : 0;
+        const uEff = c.u - dVal;
+        if (state.freeOrder === 1) {
+          if (!state.freeInt) {
+            dx1 = (K * uEff - s[0]) / state.freeTau;
+          } else {
+            dx1 = s[1];
+            dx2 = (K * uEff - s[1]) / state.freeTau;
+          }
+        } else {
+          const wn = state.freeWn, z = state.freeZeta;
+          if (!state.freeInt) {
+            dx1 = s[1];
+            dx2 = wn * wn * (K * uEff - s[0]) - 2 * z * wn * s[1];
+          } else {
+            dx1 = s[1]; dx2 = s[2];
+            dx3 = wn * wn * (K * uEff - s[1]) - 2 * z * wn * s[2];
+          }
+        }
+      }
+
+      // Anti-windup (clamping)
+      let dxi = c.e;
+      if (state.satOn && state.antiWindup) {
+        if ((c.uRaw > p.uMax && c.e > 0) || (c.uRaw < p.uMin && c.e < 0)) dxi = 0;
+      }
+      const dxd = (c.e - s[4]) / tfEff;
+      return [dx1, dx2, dx3, dxi, dxd];
+    }
+
+    for (let i = 0; i < N; i++) {
+      const t = i * dt;
+      const nVal = state.noiseOn ? noiseBuf[i % noiseBuf.length] * state.noiseAmp : 0;
+      const rPhys = refPhysical(t, p);
+      const rSig = H * rPhys;
+      const c = ctrl(rSig, st[0], st[3], st[4], nVal);
+      if (c.isSat) saturatedAny = true;
+
+      tArr[i] = t;
+      rPhysArr[i] = rPhys;
+      rArr[i] = rSig;
+      yArr[i] = st[0];
+      ymArr[i] = c.ym;
+      eArr[i] = c.e;
+      uTotArr[i] = c.u;
+      uPArr[i] = c.up;
+      uIArr[i] = c.ui;
+      uDArr[i] = c.ud;
+      if (p.id === 'mat') {
+        fArr[i] = Math.max(0, st[1]);
+        nsArr[i] = p.kMat * fArr[i];
+        posArr[i] = beltPos;
+        beltPos += (Math.max(0, st[0]) / 1000) * 145 * dt;
+      }
+
+      if (i === N - 1) break;
+      if (!diverged) {
+        const k1 = derivs(st, t, nVal);
+        const s2 = st.map((v, j) => v + 0.5 * dt * k1[j]);
+        const k2 = derivs(s2, t + 0.5 * dt, nVal);
+        const s3 = st.map((v, j) => v + 0.5 * dt * k2[j]);
+        const k3 = derivs(s3, t + 0.5 * dt, nVal);
+        const s4 = st.map((v, j) => v + dt * k3[j]);
+        const k4 = derivs(s4, t + dt, nVal);
+        for (let j = 0; j < 5; j++) st[j] += (dt / 6) * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j]);
+
+        if (p.id === 'drone' && st[0] < 0) { st[0] = 0; if (st[1] < 0) st[1] = 0; }
+        if (p.id === 'mat' && st[0] < 0 && st[1] <= 0) { st[0] = 0; }
+        if (!Number.isFinite(st[0]) || Math.abs(st[0]) > CLAMP_Y) {
+          st[0] = clamp(Number.isFinite(st[0]) ? st[0] : CLAMP_Y, -CLAMP_Y, CLAMP_Y);
+          diverged = true;
+        }
+      }
+    }
+
+    state.sim = { N, dt, Tmax: p.Tmax, tArr, rPhysArr, rArr, yArr, ymArr, eArr, uTotArr, uPArr, uIArr, uDArr, fArr, nsArr, posArr, diverged, saturatedAny };
+
+    state.metrics = computeMetrics(state.sim, p);
+    if (state.curIdx >= N) state.curIdx = N - 1;
+  }
+
+  /* =========================================================================
+   * 6. CALCOLO METRICHE
+   * ========================================================================= */
+  function computeMetrics(sim, p) {
+    const { N, dt, tArr, rPhysArr, yArr, uTotArr, nsArr, diverged, saturatedAny } = sim;
+    const R0 = state.r0;
+    const endIdx = (state.distOn && state.distTime > 0.5) ? Math.min(N - 1, Math.floor(state.distTime / dt)) : N - 1;
+
+    let tr = null, overshoot = 0, ts = null;
+    if (state.refType === 'step' && R0 > 0 && !diverged) {
+      let t10 = null, t90 = null, yMaxV = -Infinity;
+      for (let i = 0; i <= endIdx; i++) {
+        const y = yArr[i];
+        if (y > yMaxV) yMaxV = y;
+        if (t10 === null && y >= 0.1 * R0) t10 = tArr[i];
+        if (t90 === null && y >= 0.9 * R0) t90 = tArr[i];
+      }
+      if (t10 !== null && t90 !== null && t90 >= t10) tr = t90 - t10;
+      overshoot = yMaxV > R0 ? ((yMaxV - R0) / R0) * 100 : 0;
+
+      const band = 0.02 * R0;
+      let lastOut = -1;
+      for (let i = 0; i <= endIdx; i++) if (Math.abs(yArr[i] - R0) > band) lastOut = i;
+      if (lastOut < endIdx - 5) ts = tArr[Math.max(0, lastOut + 1)];
+    }
+
+    const tail = Math.floor(N * 0.92), cnt = N - tail;
+    let sumE = 0, sumU = 0, sumY = 0, sumNs = 0;
+    for (let i = tail; i < N; i++) {
+      sumE += (rPhysArr[i] - yArr[i]);
+      sumU += uTotArr[i];
+      sumY += yArr[i];
+      if (p.id === 'mat') sumNs += nsArr[i];
+    }
+    const eInf = sumE / cnt, uMean = sumU / cnt, yMean = sumY / cnt;
+    let varU = 0, varY = 0;
+    for (let i = tail; i < N; i++) {
+      varU += (uTotArr[i] - uMean) ** 2;
+      varY += (yArr[i] - yMean) ** 2;
+    }
+    const uRipple = Math.sqrt(varU / cnt);
+    const yRipple = Math.sqrt(varY / cnt);
+    const eInfPct = R0 > 0 ? (eInf / R0) * 100 : 0;
+    const slipInf = (p.id === 'mat' && sumNs / cnt > 1) ? Math.max(0, ((sumNs / cnt - yMean) / (sumNs / cnt)) * 100) : 0;
+
+    let sysState = 'Stabile', stateClass = 'green';
+    if (diverged) { sysState = 'Instabile'; stateClass = 'red'; }
+    else if (overshoot > 25 || yRipple > 0.04 * Math.max(1, R0)) { sysState = 'Oscillante'; stateClass = 'orange'; }
+    else if (saturatedAny) { sysState = 'Stabile (Sat.)'; stateClass = 'teal'; }
+
+    return { tr, overshoot, ts, eInf, eInfPct, uRipple, yRipple, slipInf, sysState, stateClass, diverged, saturatedAny };
+  }
+
+  /* =========================================================================
+   * 7. CALCOLO BODE & MARGINI DI STABILITÀ
+   * ========================================================================= */
+  const cAdd = (a, b) => [a[0] + b[0], a[1] + b[1]];
+  const cMul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cDiv = (a, b) => {
+    const den = b[0] * b[0] + b[1] * b[1] + 1e-30;
+    return [(a[0] * b[0] + a[1] * b[1]) / den, (a[1] * b[0] - a[0] * b[1]) / den];
+  };
+
+  function computeBode() {
+    const p = getPlant();
+    const H = getH();
+    const tfEff = getTfEff();
+    const nPts = 480, wMin = 0.01, wMax = 1000;
+    const logMin = Math.log10(wMin), logMax = Math.log10(wMax);
+    const wArr = new Float64Array(nPts), magArr = new Float64Array(nPts), phArr = new Float64Array(nPts);
+
+    let prevPh = null;
+    for (let i = 0; i < nPts; i++) {
+      const w = Math.pow(10, logMin + (logMax - logMin) * (i / (nPts - 1)));
+      wArr[i] = w;
+      const C = cAdd(cAdd([state.kp, 0], state.ki > 0 ? [0, -state.ki / w] : [0, 0]),
+                     state.kd > 0 ? cDiv([0, state.kd * w], [1, w * tfEff]) : [0, 0]);
+      let G = [1, 0];
+      if (p.id === 'mat') {
+        G = cDiv([p.kInv * p.kMat, 0], cMul([1, w * p.tauInv], [1, w * p.tauMat]));
+      } else if (p.id === 'forno') {
+        G = cDiv([p.K, 0], [1, w * p.tau]);
+      } else if (p.id === 'drone') {
+        G = cDiv([1, 0], cMul([0, w], [p.drag, p.mass * w]));
+      } else {
+        const K = state.freeK;
+        G = state.freeOrder === 1
+          ? cDiv([K, 0], [1, w * state.freeTau])
+          : cDiv([K * state.freeWn ** 2, 0], [state.freeWn ** 2 - w * w, 2 * state.freeZeta * state.freeWn * w]);
+        if (state.freeInt) G = cDiv(G, [0, w]);
+      }
+
+      const L = cMul(C, [G[0] * H, G[1] * H]);
+      const mag = Math.hypot(L[0], L[1]);
+      magArr[i] = mag > 1e-12 ? 20 * Math.log10(mag) : -240;
+      let ph = Math.atan2(L[1], L[0]) * 180 / Math.PI;
+      if (prevPh === null) {
+        const intCnt = (state.ki > 0 ? 1 : 0) + (p.id === 'drone' ? 1 : 0) + (p.id === 'free' && state.freeInt ? 1 : 0);
+        const target = -90 * intCnt;
+        while (ph - target > 180) ph -= 360;
+        while (ph - target < -180) ph += 360;
+      } else {
+        while (ph - prevPh > 180) ph -= 360;
+        while (ph - prevPh < -180) ph += 360;
+      }
+      phArr[i] = ph;
+      prevPh = ph;
+    }
+
+    let wc = null, pm = null, wpi = null, gm = null;
+    for (let i = 1; i < nPts; i++) {
+      if ((magArr[i - 1] >= 0 && magArr[i] < 0) || (magArr[i - 1] <= 0 && magArr[i] > 0)) {
+        const f = -magArr[i - 1] / (magArr[i] - magArr[i - 1]);
+        wc = Math.pow(10, Math.log10(wArr[i - 1]) + f * (Math.log10(wArr[i]) - Math.log10(wArr[i - 1])));
+        pm = 180 + (phArr[i - 1] + f * (phArr[i] - phArr[i - 1]));
+      }
+      if ((phArr[i - 1] >= -180 && phArr[i] < -180) || (phArr[i - 1] <= -180 && phArr[i] > -180)) {
+        const f = (-180 - phArr[i - 1]) / (phArr[i] - phArr[i - 1]);
+        wpi = Math.pow(10, Math.log10(wArr[i - 1]) + f * (Math.log10(wArr[i]) - Math.log10(wArr[i - 1])));
+        gm = -(magArr[i - 1] + f * (magArr[i] - magArr[i - 1]));
+      }
+    }
+    state.bode = { nPts, wMin, wMax, wArr, magArr, phArr, wc, pm, wpi, gm };
+  }
+
+  /* =========================================================================
+   * 8. SCHEMA A BLOCCHI SVG INTERATTIVO (CLICCABILE)
+   * ========================================================================= */
+  function selCls(key) { return `svg-clickable${state.inspKey === key ? ' svg-selected' : ''}`; }
+
+  function updateBlockDiagram() {
+    const svg = $('blockSvg');
+    const p = getPlant();
+    const sim = state.sim;
+    const idx = clamp(state.curIdx, 0, sim.N - 1);
+    const H = getH();
+    const su = state.hNonUnit ? 'V' : p.unit;
+    const dec = state.hNonUnit ? 2 : (p.yMax >= 100 ? 0 : 2);
+    const rV = sim.rArr[idx], ymV = sim.ymArr[idx], eV = sim.eArr[idx], uV = sim.uTotArr[idx], yV = sim.yArr[idx];
+    const distActive = state.distOn && sim.tArr[idx] >= state.distTime;
+
+    $('hModeTag').textContent = state.hNonUnit
+      ? `Trasduttore reale 0–10 V (H = ${H.toFixed(5).replace(/0+$/,'')} V/${p.unit})`
+      : 'Retroazione unitaria (H = 1, scalato su PLC)';
+
+    const hSub = state.hNonUnit ? `H = ${H.toFixed(4)} V/${p.unit}` : 'H = 1 (unitaria)';
+    const pidLbl = getPidLabel();
+
+    let forwardHtml = '';
+    if (p.id === 'mat') {
+      const fV = sim.fArr[idx];
+      const dHz = distActive ? (state.distAmp / p.kMat) : 0;
+      const fEqV = fV - dHz;
+      forwardHtml = `
+        <!-- Blocco Inverter V/f G_inv(s) -->
+        <g class="${selCls('Ginv')}" data-insp="Ginv">
+          <rect class="hl-target" x="380" y="54" width="122" height="72" rx="8" fill="#fcf0e6" stroke="#d25f00" stroke-width="2.3"/>
+          <text x="441" y="75" text-anchor="middle" font-size="11" font-weight="800" fill="#d25f00">Inverter V/f</text>
+          <text x="441" y="92" text-anchor="middle" font-size="10" font-weight="700" font-family="Georgia,serif" font-style="italic" fill="#0f172a">G<tspan dy="3" font-size="7.5">inv</tspan><tspan dy="-3">(s)</tspan></text>
+          <text x="441" y="110" text-anchor="middle" font-size="8.6" font-family="monospace" fill="#475569">5 / (1 + 0.08s)</text>
+        </g>
+
+        <!-- Linea intermedia F(s) [Hz] -->
+        <g class="${selCls('F')}" data-insp="F">
+          <line class="hl-line" x1="502" y1="90" x2="578" y2="90" stroke="#d25f00" stroke-width="2.3" marker-end="url(#arrO)"/>
+          <rect x="502" y="64" width="76" height="52" fill="transparent"/>
+          <rect class="pill-bg" x="508" y="62" width="62" height="18" rx="9" fill="#fcf0e6" stroke="#d25f00" stroke-width="1"/>
+          <text x="539" y="74" text-anchor="middle" font-size="9.5" font-weight="800" fill="#d25f00">F(s)</text>
+          <text x="539" y="109" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="#d25f00">${fmt(fV,1)} Hz</text>
+        </g>
+
+        <!-- Disturbo D(s) (scorrimento carico) -->
+        <g class="${selCls('D')}" data-insp="D">
+          <line class="hl-line" x1="596" y1="26" x2="596" y2="71" stroke="${distActive ? '#b90000' : '#94a3b8'}" stroke-width="${distActive ? 2.5 : 1.7}" stroke-dasharray="${distActive ? '' : '3 2'}" marker-end="url(#${distActive ? 'arrR' : 'arrG'})"/>
+          <rect class="pill-bg" x="547" y="4" width="98" height="20" rx="10" fill="${distActive ? '#fbeaea' : '#f1f5f9'}" stroke="${distActive ? '#b90000' : '#94a3b8'}" stroke-width="1.2"/>
+          <text x="596" y="17" text-anchor="middle" font-size="9" font-weight="800" fill="${distActive ? '#b90000' : '#475569'}">D(s): ${distActive ? fmt(dHz,1)+' Hz' : '0'}</text>
+        </g>
+
+        <!-- Nodo sommatore disturbo -->
+        <g class="${selCls('sum2')}" data-insp="sum2">
+          <circle class="hl-target" cx="596" cy="90" r="14" fill="#fff" stroke="${distActive ? '#b90000' : '#475569'}" stroke-width="2.2"/>
+          <text x="588" y="88" font-size="11" font-weight="800" fill="#0f172a">+</text>
+          <text x="599" y="84" font-size="12" font-weight="800" fill="#b90000">−</text>
+        </g>
+
+        <!-- Linea netta F_eq(s) -->
+        <g class="${selCls('Feq')}" data-insp="Feq">
+          <line class="hl-line" x1="610" y1="90" x2="672" y2="90" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr)"/>
+          <rect class="pill-bg" x="614" y="62" width="52" height="18" rx="9" fill="#f1f5f9" stroke="#64748b" stroke-width="1"/>
+          <text x="640" y="74" text-anchor="middle" font-size="8.8" font-weight="800" fill="#0f172a">F<tspan dy="2" font-size="6.8">eq</tspan><tspan dy="-2">(s)</tspan></text>
+          <text x="640" y="109" text-anchor="middle" font-size="8.7" font-weight="700" font-family="monospace" fill="#334155">${fmt(fEqV,1)} Hz</text>
+        </g>
+
+        <!-- Blocco MAT + Nastro G_mat(s) -->
+        <g class="${selCls('Gmat')}" data-insp="Gmat">
+          <rect class="hl-target" x="676" y="54" width="136" height="72" rx="8" fill="#e8f1fb" stroke="#003264" stroke-width="2.4"/>
+          <text x="744" y="75" text-anchor="middle" font-size="11" font-weight="800" fill="#003264">MAT + Nastro</text>
+          <text x="744" y="92" text-anchor="middle" font-size="10" font-weight="700" font-family="Georgia,serif" font-style="italic" fill="#0f172a">G<tspan dy="3" font-size="7.5">mat</tspan><tspan dy="-3">(s)</tspan></text>
+          <text x="744" y="110" text-anchor="middle" font-size="8.6" font-family="monospace" fill="#334155">30 / (1 + 0.8s)</text>
+        </g>
+      `;
+    } else {
+      const dLabel = p.id === 'drone'
+        ? `mg${distActive ? '+' + fmt(state.distAmp,1) : ''} N`
+        : (distActive ? `${fmt(state.distAmp,1)} ${p.distUnit}` : '0');
+      const gTxt = p.id === 'forno' ? '25 / (1 + 2.0s)'
+        : p.id === 'drone' ? '1 / [s(s + 0.8)]'
+        : (state.freeOrder === 1 ? `${fmt(state.freeK,1)} / [${state.freeInt?'s':''}(1+${fmt(state.freeTau,1)}s)]`
+                                 : `${fmt(state.freeK*state.freeWn**2,1)} / [${state.freeInt?'s':''}(s²+${fmt(2*state.freeZeta*state.freeWn,1)}s+${fmt(state.freeWn**2,1)})]`);
+      const dHot = distActive || p.id === 'drone';
+      forwardHtml = `
+        <!-- Estensione linea U(s) -->
+        <line x1="380" y1="90" x2="452" y2="90" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr)"/>
+
+        <!-- Disturbo D(s) -->
+        <g class="${selCls('D')}" data-insp="D">
+          <line class="hl-line" x1="470" y1="26" x2="470" y2="71" stroke="${dHot ? '#b90000' : '#94a3b8'}" stroke-width="${dHot ? 2.5 : 1.7}" stroke-dasharray="${dHot ? '' : '3 2'}" marker-end="url(#${dHot ? 'arrR' : 'arrG'})"/>
+          <rect class="pill-bg" x="415" y="4" width="110" height="20" rx="10" fill="${dHot ? '#fbeaea' : '#f1f5f9'}" stroke="${dHot ? '#b90000' : '#94a3b8'}" stroke-width="1.2"/>
+          <text x="470" y="17" text-anchor="middle" font-size="9" font-weight="800" fill="${dHot ? '#b90000' : '#475569'}">D(s): ${dLabel}</text>
+        </g>
+
+        <!-- Nodo sommatore disturbo -->
+        <g class="${selCls('sum2')}" data-insp="sum2">
+          <circle class="hl-target" cx="470" cy="90" r="14" fill="#fff" stroke="${dHot ? '#b90000' : '#475569'}" stroke-width="2.2"/>
+          <text x="462" y="88" font-size="11" font-weight="800" fill="#0f172a">+</text>
+          <text x="473" y="84" font-size="12" font-weight="800" fill="#b90000">−</text>
+        </g>
+
+        <line x1="484" y1="90" x2="556" y2="90" stroke="#0f172a" stroke-width="2.2" marker-end="url(#arr)"/>
+
+        <!-- Blocco Processo G(s) -->
+        <g class="${selCls('G')}" data-insp="G">
+          <rect class="hl-target" x="560" y="52" width="210" height="76" rx="8" fill="#e8f1fb" stroke="#003264" stroke-width="2.4"/>
+          <text x="665" y="75" text-anchor="middle" font-size="11.5" font-weight="800" fill="#003264">Processo — ${p.shortName}</text>
+          <text x="665" y="94" text-anchor="middle" font-size="10.5" font-weight="700" font-family="Georgia,serif" font-style="italic" fill="#0f172a">G(s)</text>
+          <text x="665" y="112" text-anchor="middle" font-size="8.8" font-family="monospace" fill="#334155">${gTxt}</text>
+        </g>
+        <line x1="770" y1="90" x2="812" y2="90" stroke="#003264" stroke-width="2.4"/>
+      `;
+    }
+
+    svg.innerHTML = `
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#0f172a"/></marker>
+        <marker id="arrB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#003264"/></marker>
+        <marker id="arrR" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#b90000"/></marker>
+        <marker id="arrO" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#d25f00"/></marker>
+        <marker id="arrH" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#78288c"/></marker>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1L10 5L0 9z" fill="#94a3b8"/></marker>
+      </defs>
+
+      <!-- Ingresso R(s) -->
+      <g class="${selCls('R')}" data-insp="R">
+        <line class="hl-line" x1="12" y1="90" x2="94" y2="90" stroke="#003264" stroke-width="2.4" marker-end="url(#arrB)"/>
+        <rect x="12" y="60" width="80" height="58" fill="transparent"/>
+        <rect class="pill-bg" x="22" y="61" width="56" height="19" rx="9" fill="#e8f1fb" stroke="#003264" stroke-width="1.1"/>
+        <text x="50" y="74" text-anchor="middle" font-size="9.8" font-weight="800" fill="#003264">R(s)</text>
+        <text x="50" y="109" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="#003264">${fmt(rV, dec)} ${su}</text>
+      </g>
+
+      <!-- Nodo comparatore -->
+      <g class="${selCls('sum1')}" data-insp="sum1">
+        <circle class="hl-target" cx="112" cy="90" r="15" fill="#fff" stroke="#003264" stroke-width="2.4"/>
+        <text x="103" y="87" font-size="11" font-weight="800" fill="#003264">+</text>
+        <text x="115" y="102" font-size="12" font-weight="800" fill="#b90000">−</text>
+      </g>
+
+      <!-- Linea errore E(s) -->
+      <g class="${selCls('E')}" data-insp="E">
+        <line class="hl-line" x1="127" y1="90" x2="196" y2="90" stroke="#b90000" stroke-width="2.3" marker-end="url(#arrR)"/>
+        <rect x="127" y="60" width="69" height="58" fill="transparent"/>
+        <rect class="pill-bg" x="134" y="61" width="54" height="19" rx="9" fill="#fbeaea" stroke="#b90000" stroke-width="1.1"/>
+        <text x="161" y="74" text-anchor="middle" font-size="9.8" font-weight="800" fill="#b90000">E(s)</text>
+        <text x="161" y="109" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="#b90000">${fmt(eV, dec)} ${su}</text>
+      </g>
+
+      <!-- Blocco Regolatore PID C(s) -->
+      <g class="${selCls('C')}" data-insp="C">
+        <rect class="hl-target" x="200" y="42" width="116" height="96" rx="8" fill="#fff" stroke="#008184" stroke-width="2.4"/>
+        <text x="258" y="58" text-anchor="middle" font-size="10.2" font-weight="800" fill="#008184">${pidLbl} — C(s)</text>
+        <rect x="208" y="64" width="100" height="19" rx="3" fill="#e8f1fb" stroke="#005abe" stroke-width="1"/>
+        <text x="258" y="77" text-anchor="middle" font-size="8.8" font-weight="700" font-family="monospace" fill="#005abe">Kp = ${fmt(state.kp, 3)}</text>
+        <rect x="208" y="88" width="100" height="19" rx="3" fill="#e6f5ed" stroke="#008746" stroke-width="1"/>
+        <text x="258" y="101" text-anchor="middle" font-size="8.8" font-weight="700" font-family="monospace" fill="#008746">Ki = ${fmt(state.ki, 3)}</text>
+        <rect x="208" y="112" width="100" height="19" rx="3" fill="#fcf0e6" stroke="#d25f00" stroke-width="1"/>
+        <text x="258" y="125" text-anchor="middle" font-size="8.8" font-weight="700" font-family="monospace" fill="#d25f00">Kd = ${fmt(state.kd, 4)}</text>
+      </g>
+
+      <!-- Linea comando U(s) -->
+      <g class="${selCls('U')}" data-insp="U">
+        <line class="hl-line" x1="316" y1="90" x2="${p.id==='mat' ? 376 : 380}" y2="90" stroke="#0f172a" stroke-width="2.3" ${p.id==='mat' ? 'marker-end="url(#arr)"' : ''}/>
+        <rect x="316" y="60" width="64" height="58" fill="transparent"/>
+        <rect class="pill-bg" x="321" y="61" width="52" height="19" rx="9" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.1"/>
+        <text x="347" y="74" text-anchor="middle" font-size="9.8" font-weight="800" fill="#0f172a">U(s)</text>
+        <text x="347" y="109" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="#0f172a">${fmt(uV, 2)} ${p.uUnit}</text>
+      </g>
+
+      ${forwardHtml}
+
+      <!-- Uscita Y(s) + nodo prelievo -->
+      <g class="${selCls('Y')}" data-insp="Y">
+        <line class="hl-line" x1="812" y1="90" x2="904" y2="90" stroke="#003264" stroke-width="2.5" marker-end="url(#arrB)"/>
+        <circle cx="844" cy="90" r="4.2" fill="#003264"/>
+        <rect x="814" y="60" width="90" height="58" fill="transparent"/>
+        <rect class="pill-bg" x="836" y="61" width="56" height="19" rx="9" fill="#e8f1fb" stroke="#003264" stroke-width="1.1"/>
+        <text x="864" y="74" text-anchor="middle" font-size="9.8" font-weight="800" fill="#003264">Y(s)</text>
+        <text x="864" y="109" text-anchor="middle" font-size="9.2" font-weight="700" font-family="monospace" fill="#003264">${fmt(yV, p.yMax>=100?0:2)} ${p.unit}</text>
+      </g>
+
+      <!-- Ramo di retroazione inferiore con Trasduttore H(s) SEMPRE visibile -->
+      <polyline points="844,94 844,194 562,194" fill="none" stroke="#78288c" stroke-width="2.2" marker-end="url(#arrH)"/>
+      <g class="${selCls('H')}" data-insp="H">
+        <rect class="hl-target" x="386" y="168" width="172" height="52" rx="8" fill="#f4eaf7" stroke="#78288c" stroke-width="2.3"/>
+        <text x="472" y="189" text-anchor="middle" font-size="11" font-weight="800" fill="#78288c">Trasduttore: ${p.sensorName}</text>
+        <text x="472" y="207" text-anchor="middle" font-size="9.3" font-family="monospace" font-weight="700" fill="#581c87">${hSub}</text>
+      </g>
+
+      <!-- Linea segnale misurato Y_m(s) -->
+      <g class="${selCls('Ym')}" data-insp="Ym">
+        <polyline class="hl-line" points="386,194 112,194 112,108" fill="none" stroke="#78288c" stroke-width="2.2" marker-end="url(#arrH)"/>
+        <rect x="190" y="170" width="120" height="46" fill="transparent"/>
+        <rect class="pill-bg" x="208" y="170" width="84" height="19" rx="9" fill="#f4eaf7" stroke="#78288c" stroke-width="1.1"/>
+        <text x="250" y="183" text-anchor="middle" font-size="9.5" font-weight="800" fill="#78288c">Y<tspan dy="2" font-size="7">m</tspan><tspan dy="-2">(s)</tspan></text>
+        <text x="250" y="211" text-anchor="middle" font-size="9" font-weight="700" font-family="monospace" fill="#78288c">${fmt(ymV, dec)} ${su}</text>
+      </g>
+    `;
+  }
+
+  /* =========================================================================
+   * 9. ISPETTORE DI LAPLACE "ON CLICK" (VERE FRAZIONI HTML/CSS)
+   * ========================================================================= */
+  function getCNumHtml() {
+    const tf = getTfEff();
+    const parts = [];
+    if (state.kp > 0 || (state.ki === 0 && state.kd === 0)) parts.push(fmt(state.kp, 3));
+    if (state.ki > 0) parts.push(frac(fmt(state.ki, 3), mv('s')));
+    if (state.kd > 0) parts.push(frac(`${fmt(state.kd, 4)}·${mv('s')}`, `1 + ${fmt(tf, 3)}·${mv('s')}`));
+    return parts.join(' + ');
+  }
+
+  function getGNumHtml() {
+    const p = getPlant();
+    if (p.id === 'mat') return frac('150', `(1 + 0.08${mv('s')})(1 + 0.8${mv('s')})`);
+    if (p.id === 'forno') return frac('25', `1 + 2.0${mv('s')}`);
+    if (p.id === 'drone') return frac('1', `${mv('s')}(${mv('s')} + 0.8)`);
+    const K = fmt(state.freeK, 1), iS = state.freeInt ? `${mv('s')}·` : '';
+    return state.freeOrder === 1
+      ? frac(K, `${iS}(1 + ${fmt(state.freeTau,1)}${mv('s')})`)
+      : frac(fmt(state.freeK * state.freeWn ** 2, 1), `${iS}(${mv('s')}² + ${fmt(2*state.freeZeta*state.freeWn,1)}${mv('s')} + ${fmt(state.freeWn**2,1)})`);
+  }
+
+  function renderInspector() {
+    const key = state.inspKey;
+    const prompt = $('inspectorPrompt');
+    const panel = $('inspectorPanel');
+    if (!key) {
+      prompt.classList.remove('hidden');
+      panel.classList.add('hidden');
+      return;
+    }
+    prompt.classList.add('hidden');
+    panel.classList.remove('hidden');
+
+    const p = getPlant(), sim = state.sim, m = state.metrics;
+    const idx = clamp(state.curIdx, 0, sim.N - 1);
+    const tCur = sim.tArr[idx];
+    const H = getH();
+    const su = state.hNonUnit ? 'V' : p.unit;
+    const r0Sig = H * state.r0;
+    const slopeSig = r0Sig / (0.6 * p.Tmax);
+    const isStable = !m.diverged;
+    const tvfNote = isStable ? 'Sistema stabile: TVF applicabile ✓' : '⚠ Sistema instabile/divergente: TVF NON applicabile!';
+    const sysType = (state.ki > 1e-6 ? 1 : 0) + (p.id === 'drone' ? 1 : 0) + (p.id === 'free' && state.freeInt ? 1 : 0);
+
+    const cNum = getCNumHtml();
+    const gNum = getGNumHtml();
+    const hStr = state.hNonUnit ? H.toFixed(4) : '1';
+    const rSym = state.refType === 'step' ? frac(`${mv('R')}<sub>0</sub>`, mv('s')) : frac(`${mv('v')}<sub>0</sub>`, `${mv('s')}<sup>2</sup>`);
+    const rNum = state.refType === 'step' ? frac(fmt(r0Sig, 2), mv('s')) : frac(fmt(slopeSig, 2), `${mv('s')}<sup>2</sup>`);
+
+    let title = '', badge = 'Segnale', idTxt = '', symHtml = '', numHtml = '', valHtml = '';
+
+    if (key === 'R') {
+      title = 'R(s) — Segnale di Riferimento (Setpoint)';
+      idTxt = `Ingresso di riferimento al nodo comparatore. Unità: <strong>[${su}]</strong>.${state.hNonUnit ? ` Ottenuto scalando il setpoint fisico ${state.r0} ${p.unit} per H = ${hStr} V/${p.unit}.` : ' Già espresso nell’unità fisica del processo (H = 1).'}`;
+      symHtml = `${mv('R')}(${mv('s')}) = ${rSym}`;
+      numHtml = `${mv('R')}(${mv('s')}) = ${rNum}`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>r(t) = ${fmt(sim.rArr[idx],2)} ${su}</strong><br>A regime (TVF): lim<sub>s→0</sub> s·R(s) = <strong>${state.refType==='step' ? fmt(r0Sig,2)+' '+su : 'rampa crescente'}</strong>`;
+    } else if (key === 'sum1') {
+      title = 'Nodo Comparatore (Errore)'; badge = 'Nodo Sommatore';
+      idTxt = `Confronta il riferimento R(s) (+) con la retroazione Y<sub>m</sub>(s) (−). Entrambi gli ingressi sono in <strong>[${su}]</strong> (grandezze omogenee!).`;
+      symHtml = `${mv('E')}(${mv('s')}) = ${mv('R')}(${mv('s')}) − ${mv('Y')}<sub>m</sub>(${mv('s')})`;
+      numHtml = `e(${fmt(tCur,2)}) = ${fmt(sim.rArr[idx],2)} − ${fmt(sim.ymArr[idx],2)} = ${fmt(sim.eArr[idx],2)} ${su}`;
+      valHtml = `Segno retroazione: <strong>Negativa</strong>.<br>Se y<sub>m</sub> cresce → e cala → il PID riduce il comando u(t).`;
+    } else if (key === 'E') {
+      title = 'E(s) — Segnale di Errore';
+      idTxt = `Scostamento istantaneo tra riferimento e uscita misurata. Unità: <strong>[${su}]</strong>. Alimenta il regolatore PID.`;
+      symHtml = `${mv('E')}(${mv('s')}) = ${mv('R')}(${mv('s')}) − ${mv('Y')}<sub>m</sub>(${mv('s')}) = ${frac('1', `1 + ${mv('L')}(${mv('s')})`)}${mv('R')}(${mv('s')}) + ${frac(`${mv('G')}<sub>d</sub>(${mv('s')})${mv('H')}`, `1 + ${mv('L')}(${mv('s')})`)}${mv('D')}(${mv('s')})`;
+      numHtml = `con ${mv('L')}(${mv('s')}) = (${cNum}) · ${gNum}${state.hNonUnit ? ' · ' + hStr : ''}`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>e(t) = ${fmt(sim.eArr[idx],2)} ${su}</strong><br>Errore a regime: <strong>e<sub>∞</sub> = ${m.diverged ? '∞' : fmt(m.eInf,2)+' '+p.unit}</strong><br><small>${tvfNote} (Tipo g = ${sysType})</small>`;
+    } else if (key === 'C') {
+      title = 'C(s) — Regolatore PID'; badge = 'Blocco';
+      idTxt = `Elabora l'errore E(s) [${su}] e genera il comando U(s) [${p.uUnit}]. Modalità attiva: <strong>${getPidLabel()}</strong> (${state.notation==='par'?'Forma Parallela':'Forma ISA / TIA Portal'}).`;
+      symHtml = state.notation === 'par'
+        ? `${mv('C')}(${mv('s')}) = ${mv('K')}<sub>p</sub> + ${frac(`${mv('K')}<sub>i</sub>`, mv('s'))} + ${frac(`${mv('K')}<sub>d</sub>·${mv('s')}`, `1 + ${mv('s')}·${mv('T')}<sub>f</sub>`)}`
+        : `${mv('C')}(${mv('s')}) = ${mv('K')}<sub>p</sub>·(1 + ${frac('1', `${mv('s')}·${mv('T')}<sub>i</sub>`)} + ${frac(`${mv('s')}·${mv('T')}<sub>d</sub>`, `1 + ${mv('s')}·${mv('T')}<sub>f</sub>`)})`;
+      numHtml = `${mv('C')}(${mv('s')}) = ${cNum}`;
+      valHtml = `u<sub>P</sub> = ${fmt(sim.uPArr[idx],2)} | u<sub>I</sub> = ${fmt(sim.uIArr[idx],2)} | u<sub>D</sub> = ${fmt(sim.uDArr[idx],2)} ${p.uUnit}<br>Filtro derivativo: T<sub>f</sub> = ${fmt(getTfEff(),3)} s`;
+    } else if (key === 'U') {
+      title = 'U(s) — Comando Attuatore';
+      idTxt = `Segnale di controllo in uscita dal PID verso ${p.id==='mat'?'l’Inverter V/f':'l’attuatore/processo'}. Unità: <strong>[${p.uUnit}]</strong>.`;
+      symHtml = `${mv('U')}(${mv('s')}) = ${mv('C')}(${mv('s')}) · ${mv('E')}(${mv('s')}) = ${frac(`${mv('C')}(${mv('s')})`, `1 + ${mv('L')}(${mv('s')})`)}${mv('R')}(${mv('s')})`;
+      numHtml = `${mv('U')}(${mv('s')}) = (${cNum}) · ${mv('E')}(${mv('s')})`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>u(t) = ${fmt(sim.uTotArr[idx],2)} ${p.uUnit}</strong><br>A fine orizzonte: <strong>u<sub>∞</sub> ≈ ${fmt(sim.uTotArr[sim.N-1],2)} ${p.uUnit}</strong>${state.satOn ? ` (limiti ${p.satDesc})` : ''}`;
+    } else if (key === 'Ginv') {
+      title = 'G_inv(s) — Inverter Scalare V/f'; badge = 'Blocco (MAT)';
+      idTxt = `Converte il riferimento analogico U(s) [V] in frequenza trifase F(s) [Hz] mantenendo costante il rapporto <strong>V/f = 8 V/Hz</strong> (fino a 400 V / 50 Hz).`;
+      symHtml = `${mv('G')}<sub>inv</sub>(${mv('s')}) = ${frac(`${mv('K')}<sub>inv</sub>`, `1 + ${mv('s')}·${mv('τ')}<sub>inv</sub>`)}`;
+      numHtml = `${mv('G')}<sub>inv</sub>(${mv('s')}) = ${frac('5', `1 + 0.08·${mv('s')}`)} <small>[Hz/V]</small>`;
+      valHtml = `Guadagno statico: <strong>5 Hz/V</strong> (10 V → 50 Hz)<br>Costante di tempo: <strong>τ<sub>inv</sub> = 0.08 s</strong> (polo in s = −12.5 rad/s)`;
+    } else if (key === 'F') {
+      title = 'F(s) — Frequenza di Alimentazione MAT';
+      idTxt = `Variabile intermedia tra Inverter e Motore Asincrono Trifase. Determina la velocità di sincronismo n<sub>s</sub> = (60/p)·f = 30·f. Unità: <strong>[Hz]</strong>.`;
+      symHtml = `${mv('F')}(${mv('s')}) = ${mv('G')}<sub>inv</sub>(${mv('s')}) · ${mv('U')}(${mv('s')})`;
+      numHtml = `${mv('F')}(${mv('s')}) = ${frac('5', `1 + 0.08·${mv('s')}`)} · ${mv('U')}(${mv('s')})`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>f(t) = ${fmt(sim.fArr[idx],2)} Hz</strong> (n<sub>s</sub> = ${fmt(sim.nsArr[idx],0)} rpm)<br>Tensione V(t) = <strong>${fmt(Math.min(400, 8*sim.fArr[idx]),0)} V</strong>`;
+    } else if (key === 'sum2') {
+      title = 'Nodo Sommatore del Disturbo D(s)'; badge = 'Nodo Sommatore';
+      idTxt = p.id === 'mat'
+        ? `Punto fisico in cui il carico meccanico (appoggio pacco) sottrae velocità di scorrimento equivalente Δf<sub>slip</sub> alla frequenza statorica f(t).`
+        : `Punto in cui il disturbo esterno D(s) si sottrae all'azione di comando prima del processo.`;
+      symHtml = p.id === 'mat'
+        ? `${mv('F')}<sub>eq</sub>(${mv('s')}) = ${mv('F')}(${mv('s')}) − ${mv('D')}(${mv('s')})`
+        : `${mv('U')}<sub>eff</sub>(${mv('s')}) = ${mv('U')}(${mv('s')}) − ${mv('D')}(${mv('s')})`;
+      numHtml = p.id === 'mat'
+        ? `f<sub>eq</sub> = ${fmt(sim.fArr[idx],2)} − ${fmt((state.distOn && tCur>=state.distTime)?state.distAmp/30:0,2)} Hz`
+        : `d attivo: ${state.distOn && tCur>=state.distTime ? fmt(state.distAmp,1)+' '+p.distUnit : '0'}`;
+      valHtml = `Poiché D(s) entra <strong>a valle</strong> di C(s), per annullarne l'effetto a regime serve un integratore (azione <strong>I</strong>) dentro il PID!`;
+    } else if (key === 'D') {
+      title = 'D(s) — Disturbo di Carico a Gradino';
+      const dHz = state.distAmp / 30;
+      idTxt = p.id === 'mat'
+        ? `Coppia resistente del pacco appoggiato sul nastro, modellata come scorrimento equivalente Δn<sub>slip</sub> = ${state.distAmp} rpm (Δf<sub>slip</sub> = ${fmt(dHz,2)} Hz) applicato a t<sub>d</sub> = ${fmt(state.distTime,1)} s.`
+        : `Disturbo a gradino applicato al processo all'istante t<sub>d</sub> = ${fmt(state.distTime,1)} s.`;
+      symHtml = `${mv('D')}(${mv('s')}) = ${frac(`${mv('D')}<sub>0</sub>`, mv('s'))} · ${mv('e')}<sup>−${mv('s')}·${mv('t')}<sub>d</sub></sup>`;
+      numHtml = state.distOn
+        ? `${mv('D')}(${mv('s')}) = ${frac(p.id==='mat'?fmt(dHz,2):fmt(state.distAmp,1), mv('s'))} · ${mv('e')}<sup>−${fmt(state.distTime,1)}${mv('s')}</sup>`
+        : `${mv('D')}(${mv('s')}) = 0  (disattivato)`;
+      valHtml = `Stato attuale a <em>t</em> = ${fmt(tCur,2)} s: <strong>${(state.distOn && tCur>=state.distTime) ? 'ATTIVO' : 'Non attivo'}</strong>`;
+    } else if (key === 'Feq') {
+      title = 'F_eq(s) — Frequenza Netta Equivalente';
+      idTxt = `Ingresso netto alla dinamica meccanica del rotore del MAT dopo aver sottratto la perdita di velocità dovuta allo scorrimento di carico. Unità: <strong>[Hz]</strong>.`;
+      symHtml = `${mv('F')}<sub>eq</sub>(${mv('s')}) = ${mv('F')}(${mv('s')}) − ${frac(`Δ${mv('n')}<sub>slip</sub>(${mv('s')})`, `${mv('K')}<sub>m</sub>`)}`;
+      numHtml = `${mv('F')}<sub>eq</sub>(${mv('s')}) = ${mv('F')}(${mv('s')}) − ${state.distOn ? fmt(state.distAmp/30,2)+'/'+mv('s') : '0'}`;
+      valHtml = `A regime con n = ${state.r0} rpm serve f<sub>eq</sub> = ${fmt(state.r0/30,2)} Hz.<br>Con carico (${state.distAmp} rpm) l'inverter deve salire a <strong>f = ${fmt(state.r0/30 + (state.distOn?state.distAmp/30:0),2)} Hz</strong>!`;
+    } else if (key === 'Gmat' || key === 'G') {
+      title = key === 'Gmat' ? 'G_mat(s) — Motore Asincrono + Nastro' : `G(s) — Processo (${p.shortName})`;
+      badge = 'Blocco';
+      idTxt = key === 'Gmat'
+        ? `Dinamica elettromeccanica linearizzata nella zona stabile a basso scorrimento. Guadagno K<sub>m</sub> = 60/p = 60/2 = 30 rpm/Hz.`
+        : `Funzione di trasferimento dell'impianto controllato.`;
+      symHtml = key === 'Gmat'
+        ? `${mv('G')}<sub>mat</sub>(${mv('s')}) = ${frac(`${mv('K')}<sub>m</sub>`, `1 + ${mv('s')}·${mv('τ')}<sub>m</sub>`)}`
+        : `${mv('G')}(${mv('s')}) = ${frac(`${mv('Y')}(${mv('s')})`, `${mv('U')}<sub>eff</sub>(${mv('s')})`)}`;
+      numHtml = key === 'Gmat'
+        ? `${mv('G')}<sub>mat</sub>(${mv('s')}) = ${frac('30', `1 + 0.8·${mv('s')}`)} <small>[rpm/Hz]</small>`
+        : `${mv('G')}(${mv('s')}) = ${gNum}`;
+      valHtml = key === 'Gmat'
+        ? `Polo meccanico: <strong>s = −1/0.8 = −1.25 rad/s</strong>.<br>Uscita n(t) = <strong>${fmt(yValSafe(sim,idx),0)} rpm</strong>.`
+        : `Uscita y(t) = <strong>${fmt(sim.yArr[idx],2)} ${p.unit}</strong>.`;
+    } else if (key === 'Y') {
+      title = 'Y(s) — Uscita Fisica Controllata';
+      idTxt = `Grandezza reale in uscita dall'impianto. Unità: <strong>[${p.unit}]</strong>.`;
+      symHtml = `${mv('Y')}(${mv('s')}) = ${frac(`${mv('C')}${mv('G')}`, `1 + ${mv('L')}`)}${mv('R')}(${mv('s')}) − ${frac(`${mv('G')}<sub>d</sub>`, `1 + ${mv('L')}`)}${mv('D')}(${mv('s')})`;
+      numHtml = `${mv('L')}(${mv('s')}) = (${cNum}) · ${gNum}${state.hNonUnit ? ' · ' + hStr : ''}`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>y(t) = ${fmt(sim.yArr[idx],2)} ${p.unit}</strong><br>A regime (TVF): <strong>y<sub>∞</sub> = ${m.diverged ? '∞' : fmt(sim.yArr[sim.N-1],2)+' '+p.unit}</strong><br><small>${tvfNote}</small>`;
+    } else if (key === 'H') {
+      title = `H(s) — Trasduttore (${p.sensorName})`; badge = 'Blocco Retroazione';
+      idTxt = `Misura l'uscita fisica y(t) [${p.unit}] e la converte nel segnale y<sub>m</sub>(t) [${su}] <strong>omogeneo al riferimento</strong> r(t) al nodo comparatore.`;
+      symHtml = `${mv('H')}(${mv('s')}) = ${frac(`${mv('Y')}<sub>m</sub>(${mv('s')})`, `${mv('Y')}(${mv('s')})`)}`;
+      numHtml = state.hNonUnit
+        ? `${mv('H')} = ${frac('10 V', `${p.yMax} ${p.unit}`)} = ${hStr} V/${p.unit}`
+        : `${mv('H')} = 1  <small>(scaling eseguito internamente nel PLC)</small>`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s:<br>${fmt(sim.yArr[idx],1)} ${p.unit} → <strong>${fmt(sim.ymArr[idx],2)} ${su}</strong>`;
+    } else if (key === 'Ym') {
+      title = 'Y_m(s) — Segnale Misurato (Retroazione)';
+      idTxt = `Uscita del trasduttore riportata al segno (−) del comparatore. Unità: <strong>[${su}]</strong>.`;
+      symHtml = `${mv('Y')}<sub>m</sub>(${mv('s')}) = ${mv('H')}(${mv('s')}) · ${mv('Y')}(${mv('s')})`;
+      numHtml = `${mv('Y')}<sub>m</sub>(${mv('s')}) = ${hStr} · ${mv('Y')}(${mv('s')})`;
+      valHtml = `A <em>t</em> = ${fmt(tCur,2)} s: <strong>y<sub>m</sub>(t) = ${fmt(sim.ymArr[idx],2)} ${su}</strong>${state.noiseOn ? ' <em>(include rumore sensore!)</em>' : ''}`;
+    } else if (key === 'LW') {
+      title = 'Catena Aperta L(s) e Anello Chiuso W(s)'; badge = 'Sintesi Anello';
+      idTxt = `Funzioni fondamentali per studiare <strong>stabilità (Bode)</strong>, <strong>Tipo del sistema (g = ${sysType})</strong> ed <strong>errore a regime (TVF)</strong>.`;
+      symHtml = `${mv('L')}(${mv('s')}) = ${mv('C')}(${mv('s')})·${p.id==='mat'?`${mv('G')}<sub>inv</sub>(${mv('s')})·${mv('G')}<sub>mat</sub>(${mv('s')})`:`${mv('G')}(${mv('s')})`}·${mv('H')} &nbsp;|&nbsp; ${mv('W')}(${mv('s')}) = ${frac(`${mv('C')}${mv('G')}`, `1 + ${mv('L')}(${mv('s')})`)}`;
+      numHtml = `${mv('L')}(${mv('s')}) = (${cNum}) · ${gNum}${state.hNonUnit ? ' · ' + hStr : ''}`;
+      const b = state.bode;
+      valHtml = `Tipo sistema: <strong>g = ${sysType}</strong> (${sysType===0?'e<sub>∞</sub>≠0 al gradino':'e<sub>∞</sub>=0 al gradino'})<br>Margini Bode: <strong>m<sub>φ</sub> = ${b.pm!==null?fmt(b.pm,1)+'°':'∞'}</strong>, <strong>m<sub>K</sub> = ${b.gm!==null?fmt(b.gm,1)+' dB':'∞'}</strong>`;
+    }
+
+    $('inspTitleText').textContent = title;
+    $('inspBadge').textContent = badge;
+    $('inspBody').innerHTML = `
+      <div class="insp-card"><h4>1. Identità e Unità di Misura</h4><p>${idTxt}</p></div>
+      <div class="insp-card"><h4>2. Formula Simbolica in Laplace</h4><div class="math-block"><span class="math">${symHtml}</span></div></div>
+      <div class="insp-card"><h4>3. Formula Numerica Corrente (Live)</h4><div class="math-block"><span class="math">${numHtml}</span></div></div>
+      <div class="insp-card"><h4>4. Valore Istantaneo &amp; Regime (TVF)</h4><p style="font-family:var(--font-mono); font-size:0.78rem;">${valHtml}</p></div>
+    `;
+  }
+  function yValSafe(sim, idx) { return sim.yArr[idx]; }
+
+  /* =========================================================================
+   * 10. ANIMAZIONE IMPIANTI (CANVAS HiDPI)
+   * ========================================================================= */
+  function setupCanvas(canvas) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(120, Math.floor(rect.width));
+    const h = Math.max(80, Math.floor(rect.height));
+    if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+      canvas.width = Math.floor(w * dpr);
+      canvas.height = Math.floor(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawPlantAnimation() {
+    const { ctx, w, h } = setupCanvas($('plantCanvas'));
+    const p = getPlant(), sim = state.sim;
+    const idx = clamp(state.curIdx, 0, sim.N - 1);
+    const t = sim.tArr[idx], y = sim.yArr[idx], r = sim.rPhysArr[idx], u = sim.uTotArr[idx];
+    const distActive = state.distOn && t >= state.distTime;
+
+    $('animBadge').textContent = `t = ${fmt(t, 2)} s`;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, w, h);
+
+    if (p.id === 'mat') {
+      const f = sim.fArr[idx];
+      const vOut = Math.min(p.vMax, p.vPerHz * f);
+      const ns = sim.nsArr[idx];
+      const slipPct = ns > 1 ? Math.max(0, ((ns - y) / ns) * 100) : 0;
+      const vBelt = (y / p.gearRatio) * (Math.PI * p.rollerDiam) / 60;
+
+      // Aggiorna striscia telemetria MAT
+      $('telF').textContent = `${fmt(f, 1)} Hz`;
+      $('telV').textContent = `${fmt(vOut, 0)} V`;
+      $('telNs').textContent = `${fmt(ns, 0)} rpm`;
+      $('telN').textContent = `${fmt(y, 0)} rpm`;
+      $('telSlip').textContent = `${fmt(slipPct, 1)} %`;
+      $('telBelt').textContent = `${fmt(vBelt, 2)} m/s`;
+
+      const noteBar = $('matNoteBar');
+      if (distActive && state.ki > 1e-6 && Math.abs(r - y) < 25) {
+        noteBar.className = 'mat-note-bar comp';
+        noteBar.innerHTML = `<span>✓ <strong>Compensazione scorrimento attiva!</strong> Col pacco appoggiato, il PID+Encoder ha alzato la frequenza da ${fmt(r/30,1)} Hz a <strong>${fmt(f,1)} Hz</strong> (<em>n<sub>s</sub></em>=${fmt(ns,0)} rpm) per compensare <em>s<sub>slip</sub></em>=${fmt(slipPct,1)}% e mantenere <em>n</em> ≈ ${fmt(r,0)} rpm!</span>`;
+      } else {
+        noteBar.className = 'mat-note-bar';
+        noteBar.innerHTML = `<span><strong>MAT 4 poli</strong> (<em>p</em> = 2, 400 V / 50 Hz, <em>n<sub>s,nom</sub></em> = 1500 rpm, V/f = 8 V/Hz, riduttore <em>i</em> = 15). Scorrimento indicato con <strong>s<sub>slip</sub></strong> per distinguerlo dalla variabile di Laplace <strong>s</strong>.</span>`;
+      }
+
+      // 1. Inverter V/f con mini-display live (sinistra)
+      const ix = 18, iy = 42, iw = 104, ih = 122;
+      ctx.fillStyle = '#334155'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+      ctx.fillRect(ix, iy, iw, ih); ctx.strokeRect(ix, iy, iw, ih);
+      ctx.fillStyle = '#d25f00'; ctx.fillRect(ix, iy, iw, 16);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('INVERTER V/f', ix + iw / 2, iy + 11.5);
+      // Display verde/scuro
+      ctx.fillStyle = '#0b1e16'; ctx.fillRect(ix + 10, iy + 26, iw - 20, 44);
+      ctx.fillStyle = '#4ade80'; ctx.font = 'bold 13px ui-monospace, monospace';
+      ctx.fillText(`${fmt(f, 1)} Hz`, ix + iw / 2, iy + 45);
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillStyle = '#facc15';
+      ctx.fillText(`${fmt(vOut, 0)} V`, ix + iw / 2, iy + 62);
+      ctx.fillStyle = '#cbd5e1'; ctx.font = '9px monospace';
+      ctx.fillText(`u = ${fmt(u, 2)} V`, ix + iw / 2, iy + 88);
+      ctx.fillText(`V/f = ${f>0.5?fmt(vOut/f,1):'8.0'}`, ix + iw / 2, iy + 102);
+
+      // Cavo trifase arancione inverter -> MAT
+      const mx = 154, my = 86, mw = 74, mh = 54;
+      ctx.strokeStyle = '#d25f00'; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.moveTo(ix + iw, iy + 62); ctx.lineTo(mx, my + mh / 2); ctx.stroke();
+
+      // 2. Motore Asincrono Trifase alettato (MAT)
+      ctx.fillStyle = '#003264'; ctx.strokeStyle = '#001e3c'; ctx.lineWidth = 1.8;
+      ctx.fillRect(mx, my, mw, mh); ctx.strokeRect(mx, my, mw, mh);
+      // Alette di raffreddamento
+      ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 2;
+      for (let k = 1; k <= 5; k++) {
+        const fy = my + (mh * k) / 6;
+        ctx.beginPath(); ctx.moveTo(mx + 6, fy); ctx.lineTo(mx + mw - 6, fy); ctx.stroke();
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('MAT 3~', mx + mw / 2, my - 5);
+
+      // Encoder calettato sul retro/basso del MAT
+      ctx.fillStyle = '#78288c'; ctx.fillRect(mx - 14, my + mh / 2 - 12, 14, 24);
+      ctx.fillStyle = '#78288c'; ctx.font = 'bold 8.5px sans-serif';
+      ctx.fillText('ENC', mx - 7, my + mh / 2 + 23);
+
+      // Albero motore -> puleggia 1
+      const cx1 = Math.max(280, w * 0.38), cx2 = w - 65, cy = 126, rad = 30;
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(mx + mw, my + mh / 2 - 5, cx1 - (mx + mw), 10);
+
+      // Supporti nastro
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx1 - 7, cy + rad, 14, h - (cy + rad) - 12);
+      ctx.fillRect(cx2 - 7, cy + rad, 14, h - (cy + rad) - 12);
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(cx1 - 22, h - 14, 44, 6);
+      ctx.fillRect(cx2 - 22, h - 14, 44, 6);
+
+      // Nastro trasportatore
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(cx1, cy - rad, cx2 - cx1, rad * 2);
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(cx1, cy - rad + 8, cx2 - cx1, rad * 2 - 16);
+
+      // Pacco appoggiato (disturbo carico)
+            // Posizione sincronizzata con il motore (funziona anche con lo slider del tempo)
+      const beltPos = sim.posArr[idx];
+
+      // Tacche mobili
+      ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+      const sp = 26, off = ((beltPos % sp) + sp) % sp;
+      for (let x = cx1 + off; x < cx2; x += sp) {
+        ctx.beginPath(); ctx.moveTo(x, cy - rad + 1); ctx.lineTo(x, cy - rad + 7); ctx.stroke();
+      }
+      for (let x = cx2 - off; x > cx1; x -= sp) {
+        ctx.beginPath(); ctx.moveTo(x, cy + rad - 7); ctx.lineTo(x, cy + rad - 1); ctx.stroke();
+      }
+
+      // Pulegge rotanti
+      [cx1, cx2].forEach((cx, k) => {
+        ctx.save(); ctx.translate(cx, cy); ctx.rotate(beltPos / rad);
+        ctx.fillStyle = k === 0 ? '#003264' : '#475569';
+        ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.4;
+        for (let a = 0; a < 4; a++) {
+          const ang = a * Math.PI / 2;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ang) * (rad - 5), Math.sin(ang) * (rad - 5)); ctx.stroke();
+        }
+        ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      });
+
+      // Pacco appoggiato che scorre solidale col nastro (disturbo carico)
+      if (distActive) {
+        const bwBox = 56, bhBox = 37;
+        const distIdx = clamp(Math.floor(state.distTime / sim.dt), 0, sim.N - 1);
+        const travel = Math.max(0, beltPos - sim.posArr[distIdx]);
+        const span = Math.max(120, (cx2 - cx1) + 20);
+        const cycleIdx = Math.floor(travel / span);
+        const localTravel = travel - cycleIdx * span;
+        const bx = cx1 + 4 + localTravel;
+
+        // Caduta iniziale morbida sul lato sinistro del nastro
+        let dropOff = 0;
+        if (cycleIdx === 0) {
+          const dtDrop = Math.min(1, (t - state.distTime) / 0.25);
+          dropOff = (1 - dtDrop * dtDrop) * 16;
+        } else if (localTravel < 20) {
+          const fDrop = localTravel / 20;
+          dropOff = (1 - fDrop * fDrop) * 14;
+        }
+
+        // Dissolvenza dolce quando il pacco supera il rullo di destra ed esce
+        let alpha = 1;
+        const exitStart = cx2 - bwBox * 0.5;
+        if (bx > exitStart) {
+          alpha = clamp(1 - (bx - exitStart) / 44, 0, 1);
+        }
+
+        if (alpha > 0.02) {
+          const by = cy - rad - bhBox - 1 - dropOff;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#d97706'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+          ctx.fillRect(bx, by, bwBox, bhBox); ctx.strokeRect(bx, by, bwBox, bhBox);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(bx + bwBox / 2 - 4, by + 1, 8, 8);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText('PACCO', bx + bwBox / 2, by + 17);
+          ctx.font = '8.5px monospace';
+          ctx.fillText(`-${state.distAmp}rpm`, bx + bwBox / 2, by + 30);
+          ctx.restore();
+        }
+      }
+
+
+      // Barra velocità in alto a destra
+      const bx0 = cx1 - 10, bw = (cx2 + 30) - bx0, by0 = 18;
+      ctx.fillStyle = '#e2e8f0'; ctx.fillRect(bx0, by0, bw, 11);
+      ctx.fillStyle = '#008184'; ctx.fillRect(bx0, by0, clamp(y / p.yMax, 0, 1) * bw, 11);
+      const rx = bx0 + clamp(r / p.yMax, 0, 1) * bw;
+      ctx.strokeStyle = '#b90000'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(rx, by0 - 4); ctx.lineTo(rx, by0 + 15); ctx.stroke();
+      ctx.fillStyle = '#003264'; ctx.font = 'bold 10.5px ui-monospace, monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`n = ${fmt(y,0)} / ${fmt(r,0)} rpm`, bx0, by0 + 26);
+
+    } else if (p.id === 'forno') {
+      const fx = w * 0.22, fy = 32, fw = w * 0.46, fh = h - 56;
+      ctx.fillStyle = '#334155'; ctx.fillRect(fx - 10, fy - 10, fw + 20, fh + 20);
+      const fracY = clamp(y / p.yMax, 0, 1);
+      ctx.fillStyle = `rgb(${Math.round(180 + 75 * fracY)},${Math.round(220 - 155 * fracY)},${Math.round(245 - 210 * fracY)})`;
+      ctx.fillRect(fx, fy, fw, fh);
+
+      const uFrac = clamp(u / p.uMax, 0, 1);
+      ctx.strokeStyle = `rgba(255, ${Math.round(180 - 140 * uFrac)}, 0, ${0.35 + 0.65 * uFrac})`;
+      ctx.lineWidth = 5; ctx.beginPath();
+      const sy = fy + fh - 20; ctx.moveTo(fx + 14, sy);
+      for (let k = 0; k < 8; k++) ctx.lineTo(fx + 14 + (fw - 28) * (k + 0.5) / 8, sy + (k % 2 === 0 ? -11 : 11));
+      ctx.lineTo(fx + fw - 14, sy); ctx.stroke();
+
+      if (distActive) {
+        ctx.fillStyle = 'rgba(59,130,246,0.28)'; ctx.fillRect(fx + fw - 14, fy + 10, 26, fh - 20);
+        ctx.fillStyle = '#b90000'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('SPORTELLO APERTO!', fx + fw + 18, fy + fh / 2);
+      }
+
+      ctx.fillStyle = fracY > 0.55 ? '#fff' : '#0f172a';
+      ctx.font = 'bold 22px ui-monospace, monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`${fmt(y, 1)} °C`, fx + fw / 2, fy + fh / 2 - 4);
+      ctx.font = '12px ui-monospace, monospace';
+      ctx.fillText(`Target: ${fmt(r, 0)} °C  |  u = ${fmt(u, 2)} V`, fx + fw / 2, fy + fh / 2 + 18);
+
+    } else if (p.id === 'drone') {
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, '#dbeafe'); grad.addColorStop(0.86, '#f8fafc'); grad.addColorStop(1, '#dcfce7');
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, w, h);
+      const groundY = h - 20;
+      ctx.fillStyle = '#16a34a'; ctx.fillRect(0, groundY, w, 20);
+      const mapY = val => groundY - clamp(val / p.yMax, 0, 1.05) * (groundY - 24);
+
+      const ry = mapY(r);
+      ctx.save(); ctx.setLineDash([6, 5]); ctx.strokeStyle = '#003264'; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(50, ry); ctx.lineTo(w - 20, ry); ctx.stroke(); ctx.restore();
+      ctx.fillStyle = '#003264'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'left';
+      ctx.fillText(`r=${fmt(r,1)}m`, 8, ry - 4);
+
+      const dy = mapY(y), dx = w * 0.5;
+      if (distActive) {
+        ctx.strokeStyle = '#b90000'; ctx.lineWidth = 2;
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath(); ctx.moveTo(dx + k * 52, 12); ctx.lineTo(dx + k * 52, 40); ctx.stroke();
+        }
+        ctx.fillStyle = '#b90000'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'right';
+        ctx.fillText('RAFFICA VENTO!', w - 16, 24);
+      }
+
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(dx - 44, dy); ctx.lineTo(dx + 44, dy); ctx.stroke();
+      ctx.fillStyle = '#003264'; ctx.fillRect(dx - 18, dy - 7, 36, 14);
+      const pw = 10 + 12 * Math.abs(Math.cos(state.propAngle));
+      ctx.strokeStyle = '#008184'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(dx - 44 - pw, dy - 8); ctx.lineTo(dx - 44 + pw, dy - 8); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(dx + 44 - pw, dy - 8); ctx.lineTo(dx + 44 + pw, dy - 8); ctx.stroke();
+      // Gravità mg
+      ctx.strokeStyle = '#b90000'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(dx, dy + 8); ctx.lineTo(dx, dy + 30); ctx.stroke();
+      ctx.fillStyle = '#b90000'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+      ctx.fillText('mg = 9.81 N', dx + 6, dy + 28);
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px monospace';
+      ctx.fillText(`Quota y = ${fmt(y,2)} m  |  Spinta u = ${fmt(u,1)} N`, 12, 20);
+
+    } else {
+      // FdT Libera: barra indicatore (sinistra) + mappa poli piano s (destra)
+      const splitX = w * 0.62;
+      const bx = 26, bw = splitX - 52, by = h * 0.48, bh = 28;
+      ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.5;
+      ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+      ctx.fillStyle = '#005abe'; ctx.fillRect(bx, by, clamp(y / p.yMax, 0, 1) * bw, bh);
+      const rx = bx + clamp(r / p.yMax, 0, 1) * bw;
+      ctx.strokeStyle = '#b90000'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(rx, by - 12); ctx.lineTo(rx, by + bh + 12); ctx.stroke();
+      ctx.fillStyle = '#003264'; ctx.font = 'bold 14px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(`y = ${fmt(y,2)}  |  r = ${fmt(r,2)} u.a.`, splitX / 2, by - 24);
+      ctx.fillStyle = '#475569'; ctx.font = '11.5px monospace';
+      ctx.fillText(`u = ${fmt(u,2)} V`, splitX / 2, by + bh + 28);
+
+      // Mini piano complesso s (poli di G(s))
+      const px = splitX + 10, pw = w - splitX - 24, py = 24, ph = h - 40;
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#cbd5e1'; ctx.fillRect(px, py, pw, ph); ctx.strokeRect(px, py, pw, ph);
+      const ox = px + pw * 0.78, oy = py + ph / 2;
+      ctx.fillStyle = 'rgba(0,135,70,0.06)'; ctx.fillRect(px, py, ox - px, ph);
+      ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(px, oy); ctx.lineTo(px + pw, oy); ctx.moveTo(ox, py); ctx.lineTo(ox, py + ph); ctx.stroke();
+      ctx.fillStyle = '#003264'; ctx.font = 'bold 9.5px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Poli di G(s) — Piano s', px + pw / 2, py - 6);
+
+      const poles = [];
+      if (state.freeInt) poles.push([0, 0]);
+      if (state.freeOrder === 1) poles.push([-1 / state.freeTau, 0]);
+      else {
+        const z = state.freeZeta, wn = state.freeWn;
+        if (z < 1) { const wd = wn * Math.sqrt(1 - z * z); poles.push([-z * wn, wd], [-z * wn, -wd]); }
+        else { const r1 = Math.sqrt(z * z - 1); poles.push([-wn * (z + r1), 0], [-wn * (z - r1), 0]); }
+      }
+      const sc = Math.min((ox - px - 12) / 10, (ph / 2 - 10) / 10);
+      ctx.strokeStyle = '#b90000'; ctx.lineWidth = 2.2;
+      poles.forEach(([re, im]) => {
+        const gx = clamp(ox + re * sc, px + 6, px + pw - 6);
+        const gy = clamp(oy - im * sc, py + 6, py + ph - 6);
+        ctx.beginPath(); ctx.moveTo(gx - 4, gy - 4); ctx.lineTo(gx + 4, gy + 4); ctx.moveTo(gx - 4, gy + 4); ctx.lineTo(gx + 4, gy - 4); ctx.stroke();
+      });
+    }
+  }
+
+  /* =========================================================================
+   * 11. GRAFICI TEMPO (CANVAS HiDPI)
+   * ========================================================================= */
+  const chartMeta = {};
+  function niceRange(mn, mx, padF = 0.1) {
+    if (!Number.isFinite(mn) || !Number.isFinite(mx)) return [-1, 1];
+    if (Math.abs(mx - mn) < 1e-6) return [mn - 1, mx + 1];
+    const s = mx - mn;
+    return [mn - s * padF, mx + s * padF];
+  }
+
+  function drawTimeGrid(ctx, w, h, pad, tMax, yMin, yMax, yUnit) {
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#fff'; ctx.fillRect(pad.l, pad.t, pw, ph);
+    ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+    ctx.font = '10.5px ui-monospace, monospace'; ctx.fillStyle = '#475569';
+
+    for (let i = 0; i <= 5; i++) {
+      const t = (tMax * i) / 5, x = pad.l + (pw * i) / 5;
+      ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillText(`${t.toFixed(1)}s`, x, h - 6);
+    }
+    for (let i = 0; i <= 4; i++) {
+      const v = yMax - ((yMax - yMin) * i) / 4, y = pad.t + (ph * i) / 4;
+      ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.abs(v) >= 100 ? v.toFixed(0) : (Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2)), pad.l - 6, y + 3.5);
+    }
+    if (yMin < 0 && yMax > 0) {
+      const y0 = pad.t + (yMax / (yMax - yMin)) * ph;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+    }
+    ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.2; ctx.strokeRect(pad.l, pad.t, pw, ph);
+    ctx.fillStyle = '#003264'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`[${yUnit}]`, pad.l + 5, pad.t + 11);
+
+    if (state.distOn) {
+      const xd = pad.l + (state.distTime / tMax) * pw;
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(185,0,0,0.7)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(xd, pad.t); ctx.lineTo(xd, pad.t + ph); ctx.stroke();
+      ctx.fillStyle = '#b90000'; ctx.font = 'bold 9.5px sans-serif';
+      ctx.fillText(`td=${fmt(state.distTime,1)}s`, Math.min(xd + 3, pad.l + pw - 48), pad.t + 11);
+      ctx.restore();
+    }
+  }
+
+  function plotSeries(ctx, pad, w, h, tArr, vArr, tMax, yMin, yMax, col, lw = 2.2, dash = []) {
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b, N = tArr.length;
+    const step = Math.max(1, Math.floor(N / 700));
+    ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash);
+    ctx.beginPath();
+    for (let i = 0; i < N; i += step) {
+      const x = pad.l + (tArr[i] / tMax) * pw;
+      const y = pad.t + ((yMax - vArr[i]) / (yMax - yMin)) * ph;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.lineTo(pad.l + pw, pad.t + ((yMax - vArr[N - 1]) / (yMax - yMin)) * ph);
+    ctx.stroke(); ctx.restore();
+  }
+
+  function drawCursor(ctx, pad, w, h, tCur, tMax) {
+    const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+    const x = pad.l + (tCur / tMax) * pw;
+    ctx.save(); ctx.strokeStyle = '#008184'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#008184'; ctx.beginPath(); ctx.arc(x, pad.t + 3, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function drawTimeCharts() {
+    const sim = state.sim, p = getPlant();
+    const pad = { l: 54, r: 16, t: 10, b: 22 };
+    const tCur = sim.tArr[clamp(state.curIdx, 0, sim.N - 1)];
+
+    // 1. y(t) vs r(t) (+ n_s per MAT)
+    {
+      const { ctx, w, h } = setupCanvas($('chartY'));
+      let mn = 0, mx = Math.max(p.yMax * 0.25, state.r0 * 1.25);
+      for (let i = 0; i < sim.N; i += 4) {
+        if (sim.yArr[i] < mn) mn = sim.yArr[i];
+        if (sim.yArr[i] > mx) mx = sim.yArr[i];
+        if (sim.rPhysArr[i] > mx) mx = sim.rPhysArr[i];
+        if (p.id === 'mat' && state.showNs && sim.nsArr[i] > mx) mx = sim.nsArr[i];
+      }
+      mx = Math.min(mx, p.yMax * 2.2); mn = Math.max(mn, -p.yMax * 0.5);
+      const [yMin, yMax] = niceRange(mn, mx, 0.08);
+      drawTimeGrid(ctx, w, h, pad, sim.Tmax, yMin, yMax, p.unit);
+
+      if (state.refType === 'step') {
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        const yHi = pad.t + ((yMax - state.r0 * 1.02) / (yMax - yMin)) * ph;
+        const yLo = pad.t + ((yMax - state.r0 * 0.98) / (yMax - yMin)) * ph;
+        ctx.fillStyle = 'rgba(148,163,184,0.22)'; ctx.fillRect(pad.l, yHi, pw, Math.max(2, yLo - yHi));
+      }
+      if (p.id === 'mat' && state.showNs) {
+        plotSeries(ctx, pad, w, h, sim.tArr, sim.nsArr, sim.Tmax, yMin, yMax, '#d25f00', 1.6, [2, 3]);
+      }
+      plotSeries(ctx, pad, w, h, sim.tArr, sim.rPhysArr, sim.Tmax, yMin, yMax, '#0f172a', 1.6, [6, 4]);
+      plotSeries(ctx, pad, w, h, sim.tArr, sim.yArr, sim.Tmax, yMin, yMax, '#003264', 2.5);
+      drawCursor(ctx, pad, w, h, tCur, sim.Tmax);
+      chartMeta.chartY = { pad, w, h, type: 'Y' };
+    }
+
+    // 2. e(t) con area verde (+) e rossa (-)
+    {
+      const { ctx, w, h } = setupCanvas($('chartE'));
+      const su = state.hNonUnit ? 'V' : p.unit;
+      let mn = 0, mx = 0;
+      for (let i = 0; i < sim.N; i += 4) { if (sim.eArr[i] < mn) mn = sim.eArr[i]; if (sim.eArr[i] > mx) mx = sim.eArr[i]; }
+      const lim = (state.hNonUnit ? 10 : p.yMax) * 2.2;
+      const [yMin, yMax] = niceRange(Math.max(mn, -lim), Math.min(mx, lim), 0.14);
+      drawTimeGrid(ctx, w, h, pad, sim.Tmax, yMin, yMax, su);
+
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const y0 = pad.t + (yMax / (yMax - yMin)) * ph;
+      const step = Math.max(1, Math.floor(sim.N / 450));
+      ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+      for (let i = 0; i < sim.N - step; i += step) {
+        const x1 = pad.l + (sim.tArr[i] / sim.Tmax) * pw;
+        const x2 = pad.l + (sim.tArr[i + step] / sim.Tmax) * pw;
+        const v1 = sim.eArr[i], v2 = sim.eArr[i + step];
+        const y1 = pad.t + ((yMax - v1) / (yMax - yMin)) * ph;
+        const y2 = pad.t + ((yMax - v2) / (yMax - yMin)) * ph;
+        ctx.fillStyle = (v1 + v2) >= 0 ? 'rgba(0,135,70,0.22)' : 'rgba(185,0,0,0.18)';
+        ctx.beginPath(); ctx.moveTo(x1, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x2, y0); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      plotSeries(ctx, pad, w, h, sim.tArr, sim.eArr, sim.Tmax, yMin, yMax, '#b90000', 2.2);
+      drawCursor(ctx, pad, w, h, tCur, sim.Tmax);
+      chartMeta.chartE = { pad, w, h, type: 'E' };
+    }
+
+    // 3. u(t) scomposto
+    {
+      const { ctx, w, h } = setupCanvas($('chartU'));
+      let mn = state.satOn ? p.uMin : 0, mx = state.satOn ? p.uMax : 5;
+      const scan = arr => { for (let i = 0; i < sim.N; i += 5) { if (arr[i] < mn) mn = arr[i]; if (arr[i] > mx) mx = arr[i]; } };
+      if (state.showUtot) scan(sim.uTotArr);
+      if (state.showUp) scan(sim.uPArr);
+      if (state.showUi) scan(sim.uIArr);
+      if (state.showUd) scan(sim.uDArr);
+      const uCap = Math.max(Math.abs(p.uMax), Math.abs(p.uMin), 15) * 3;
+      const [yMin, yMax] = niceRange(Math.max(mn, -uCap), Math.min(mx, uCap), 0.12);
+      drawTimeGrid(ctx, w, h, pad, sim.Tmax, yMin, yMax, p.uUnit);
+
+      if (state.satOn) {
+        const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+        ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = 'rgba(185,0,0,0.55)'; ctx.lineWidth = 1.3;
+        [p.uMax, p.uMin].forEach(lv => {
+          const yl = pad.t + ((yMax - lv) / (yMax - yMin)) * ph;
+          if (yl >= pad.t && yl <= pad.t + ph) { ctx.beginPath(); ctx.moveTo(pad.l, yl); ctx.lineTo(pad.l + pw, yl); ctx.stroke(); }
+        });
+        ctx.restore();
+      }
+      if (state.showUp) plotSeries(ctx, pad, w, h, sim.tArr, sim.uPArr, sim.Tmax, yMin, yMax, '#005abe', 1.6);
+      if (state.showUi) plotSeries(ctx, pad, w, h, sim.tArr, sim.uIArr, sim.Tmax, yMin, yMax, '#008746', 1.6);
+      if (state.showUd) plotSeries(ctx, pad, w, h, sim.tArr, sim.uDArr, sim.Tmax, yMin, yMax, '#d25f00', 1.5);
+      if (state.showUtot) plotSeries(ctx, pad, w, h, sim.tArr, sim.uTotArr, sim.Tmax, yMin, yMax, '#0f172a', 2.4);
+      drawCursor(ctx, pad, w, h, tCur, sim.Tmax);
+      chartMeta.chartU = { pad, w, h, type: 'U' };
+    }
+  }
+
+  /* =========================================================================
+   * 12. DIAGRAMMI DI BODE (CANVAS HiDPI)
+   * ========================================================================= */
+  function drawBodeCharts() {
+    const b = state.bode; if (!b) return;
+    const pad = { l: 58, r: 22, t: 14, b: 24 };
+    const logMin = Math.log10(b.wMin), logMax = Math.log10(b.wMax);
+    const mapX = (w, pw) => pad.l + ((Math.log10(w) - logMin) / (logMax - logMin)) * pw;
+
+    $('bodeWc').textContent = b.wc !== null ? `${fmt(b.wc, 2)} rad/s` : 'Nessuno';
+    $('bodeWpi').textContent = b.wpi !== null ? `${fmt(b.wpi, 2)} rad/s` : '∞';
+    $('bodePm').textContent = b.pm !== null ? `${fmt(b.pm, 1)}°` : '∞';
+    $('bodeGm').textContent = b.gm !== null ? `${fmt(b.gm, 1)} dB` : '∞ dB';
+
+    const vBox = $('bodeVerdict');
+    if (b.pm !== null && b.pm <= 0) {
+      vBox.className = 'verdict-box bad';
+      vBox.textContent = `⚠ Instabile o critico (mφ = ${fmt(b.pm,1)}° ≤ 0°). Riduci Kp/Ki o aumenta Kd.`;
+    } else if (b.pm !== null && b.pm < 35) {
+      vBox.className = 'verdict-box warn';
+      vBox.textContent = `⚡ Margine ridotto (mφ = ${fmt(b.pm,1)}° < 35°): risposta oscillante / sovraelongazione elevata.`;
+    } else {
+      vBox.className = 'verdict-box good';
+      vBox.textContent = `✓ Stabile con buon margine (mφ ${b.pm !== null ? '= '+fmt(b.pm,1)+'°' : '> 90°'}).`;
+    }
+
+    function drawLogGrid(ctx, w, h, yMin, yMax, yStep, yLbl) {
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      ctx.clearRect(0, 0, w, h); ctx.fillStyle = '#fff'; ctx.fillRect(pad.l, pad.t, pw, ph);
+      ctx.font = '10.5px ui-monospace, monospace';
+      for (let dec = -2; dec <= 3; dec++) {
+        const base = Math.pow(10, dec), xm = mapX(base, pw);
+        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(xm, pad.t); ctx.lineTo(xm, pad.t + ph); ctx.stroke();
+        ctx.fillStyle = '#475569'; ctx.textAlign = 'center'; ctx.fillText(`${base}`, xm, h - 6);
+        if (dec < 3) {
+          ctx.strokeStyle = '#f1f5f9';
+          for (let m = 2; m <= 9; m++) { const xs = mapX(base * m, pw); ctx.beginPath(); ctx.moveTo(xs, pad.t); ctx.lineTo(xs, pad.t + ph); ctx.stroke(); }
+        }
+      }
+      for (let v = Math.ceil(yMin / yStep) * yStep; v <= yMax; v += yStep) {
+        const y = pad.t + ((yMax - v) / (yMax - yMin)) * ph;
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+        ctx.fillStyle = '#475569'; ctx.textAlign = 'right'; ctx.fillText(`${v}`, pad.l - 6, y + 3.5);
+      }
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.2; ctx.strokeRect(pad.l, pad.t, pw, ph);
+      ctx.fillStyle = '#003264'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'left'; ctx.fillText(yLbl, pad.l + 5, pad.t + 12);
+    }
+
+    // Modulo
+    {
+      const { ctx, w, h } = setupCanvas($('bodeMagCanvas'));
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b, yMin = -80, yMax = 80;
+      drawLogGrid(ctx, w, h, yMin, yMax, 20, '[dB]');
+      const y0 = pad.t + (yMax / (yMax - yMin)) * ph;
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(pad.l, y0); ctx.lineTo(pad.l + pw, y0); ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+      ctx.strokeStyle = '#003264'; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let i = 0; i < b.nPts; i++) {
+        const x = mapX(b.wArr[i], pw), y = pad.t + ((yMax - b.magArr[i]) / (yMax - yMin)) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+      if (b.wc !== null) {
+        const xc = mapX(b.wc, pw);
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = '#008184'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(xc, pad.t); ctx.lineTo(xc, pad.t + ph); ctx.stroke(); ctx.restore();
+        ctx.fillStyle = '#008184'; ctx.beginPath(); ctx.arc(xc, y0, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`ωc=${fmt(b.wc,2)}`, Math.min(xc + 6, pad.l + pw - 74), y0 - 7);
+      }
+      if (b.wpi !== null && b.gm !== null) {
+        const xp = mapX(b.wpi, pw), yp = pad.t + ((yMax - clamp(-b.gm, yMin, yMax)) / (yMax - yMin)) * ph;
+        ctx.strokeStyle = '#d25f00'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(xp, yp); ctx.lineTo(xp, y0); ctx.stroke();
+        ctx.fillStyle = '#d25f00'; ctx.font = 'bold 10.5px monospace';
+        ctx.fillText(`mK=${fmt(b.gm,1)}dB`, Math.min(xp + 6, pad.l + pw - 82), (yp + y0) / 2 + 4);
+      }
+      chartMeta.bodeMagCanvas = { pad, w, h, type: 'BODE' };
+    }
+
+    // Fase
+    {
+      const { ctx, w, h } = setupCanvas($('bodePhaseCanvas'));
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b, yMin = -270, yMax = 0;
+      drawLogGrid(ctx, w, h, yMin, yMax, 45, '[°]');
+      const y180 = pad.t + ((yMax + 180) / (yMax - yMin)) * ph;
+      ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = '#b90000'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pad.l, y180); ctx.lineTo(pad.l + pw, y180); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.beginPath(); ctx.rect(pad.l, pad.t, pw, ph); ctx.clip();
+      ctx.strokeStyle = '#008746'; ctx.lineWidth = 2.6; ctx.beginPath();
+      for (let i = 0; i < b.nPts; i++) {
+        const x = mapX(b.wArr[i], pw), y = pad.t + ((yMax - b.phArr[i]) / (yMax - yMin)) * ph;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke(); ctx.restore();
+      if (b.wc !== null && b.pm !== null) {
+        const xc = mapX(b.wc, pw), yc = pad.t + ((yMax - clamp(b.pm - 180, yMin, yMax)) / (yMax - yMin)) * ph;
+        const col = b.pm > 0 ? '#005abe' : '#b90000';
+        ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(xc, y180); ctx.lineTo(xc, yc); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xc, yc, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
+        ctx.fillText(`mφ=${fmt(b.pm,1)}°`, Math.min(xc + 6, pad.l + pw - 78), (y180 + yc) / 2 + 4);
+      }
+      chartMeta.bodePhaseCanvas = { pad, w, h, type: 'BODE' };
+    }
+  }
+
+    /* =========================================================================
+   * 13. SFIDE GUIDATE (2 PROPEDEUTICHE SOLO P + 4 MISSIONI PID)
+   * ========================================================================= */
+  const CHALLENGES = [
+    {
+      id: 'p1',
+      title: 'Base 1 (Solo P) — Forno: Il limite dell’errore statico',
+      desc: 'Usa SOLO l’azione Proporzionale (Ki = 0, Kd = 0) per portare il forno a 200 °C senza disturbi e ridurre l’errore a regime sotto il 10% (|e∞| ≤ 20 °C).',
+      note: 'Nota didattica: parti da Kp = 0.04 (y∞ = 100 °C!) e aumenta Kp osservando e∞ = 200 / (1 + 25·Kp). Anche al massimo (Kp = 0.80) resta e∞ ≈ 9.5 °C: su un sistema di Tipo 0 il solo P riduce l’errore ma NON può mai azzerarlo! Osserva anche la saturazione iniziale di u(t) a 10 V.',
+      load() {
+        loadPlant('forno', false);
+        state.r0 = 200; state.refType = 'step';
+        state.distOn = false; state.noiseOn = false;
+        state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.kp = 0.04; state.ki = 0; state.kd = 0;
+      },
+      eval() {
+        const m = state.metrics;
+        const onlyP = state.ki < 1e-6 && state.kd < 1e-6;
+        return [
+          { label: 'Forno 200 °C (no disturbo)', ok: state.plantId === 'forno' && !state.distOn && Math.abs(state.r0 - 200) < 1 },
+          { label: 'Solo P (Ki = 0, Kd = 0)', ok: onlyP },
+          { label: `|e∞| ≤ 20 °C (ora ${fmt(Math.abs(m.eInf),1)} °C)`, ok: !m.diverged && Math.abs(m.eInf) <= 20 }
+        ];
+      }
+    },
+    {
+      id: 'p2',
+      title: 'Base 2 (Solo P) — Drone: Gravità e compromesso',
+      desc: 'Usa SOLO l’azione Proporzionale (Ki = 0, Kd = 0) sul drone a quota 10 m (gravità costante mg = 9.81 N): ottieni |e∞| < 2.0 m mantenendo la sovraelongazione S% < 48%.',
+      note: 'Nota didattica: la gravità è un disturbo costante a valle del regolatore. Con Kp basso il drone resta molto sotto quota; se spingi troppo Kp per ridurre e∞ ≈ 9.81/Kp, le oscillazioni (S%) esplodono! Prova a superare Kp = 8 e capirai perché nella Missione 3 servono I e D.',
+      load() {
+        loadPlant('drone', false);
+        state.r0 = 10; state.refType = 'step';
+        state.distOn = false; state.noiseOn = false;
+        state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.kp = 2.0; state.ki = 0; state.kd = 0;
+      },
+      eval() {
+        const m = state.metrics;
+        const onlyP = state.ki < 1e-6 && state.kd < 1e-6;
+        return [
+          { label: 'Drone a quota 10 m', ok: state.plantId === 'drone' && Math.abs(state.r0 - 10) < 0.1 },
+          { label: 'Solo P (Ki = 0, Kd = 0)', ok: onlyP },
+          { label: `|e∞| < 2.0 m (ora ${fmt(Math.abs(m.eInf),2)} m)`, ok: !m.diverged && Math.abs(m.eInf) < 2.0 },
+          { label: `S% < 48% (ora ${fmt(m.overshoot,1)}%)`, ok: !m.diverged && m.overshoot < 48 }
+        ];
+      }
+    },
+    {
+      id: 'm1',
+      title: 'Missione 1 — Nastro MAT: Compensa lo scorrimento!',
+      desc: 'Porta il nastro a 1000 rpm con appoggio pacco attivo (120 rpm di scorrimento equivalente). Ottieni errore a regime nullo (< 5 rpm), S% < 10% e ts < 4 s.',
+      note: 'Suggerimento: col solo P il pacco fa scendere la velocità a causa dello scorrimento. Aggiungi l’azione Integrale (I) per alzare f da 33.3 Hz a ~37.3 Hz!',
+      load() {
+        loadPlant('mat', false);
+        state.r0 = 1000; state.refType = 'step';
+        state.distOn = true; state.distAmp = 120; state.distTime = 5.0;
+        state.noiseOn = false; state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.kp = 0.030; state.ki = 0; state.kd = 0;
+      },
+      eval() {
+        const m = state.metrics;
+        return [
+          { label: 'Nastro MAT 1000 rpm + Pacco', ok: state.plantId === 'mat' && state.distOn && Math.abs(state.r0 - 1000) < 1 },
+          { label: `|e∞| < 5 rpm (ora ${fmt(Math.abs(m.eInf),1)})`, ok: !m.diverged && Math.abs(m.eInf) < 5 },
+          { label: `S% < 10% (ora ${fmt(m.overshoot,1)}%)`, ok: !m.diverged && m.overshoot < 10 },
+          { label: `ts < 4.0 s (ora ${m.ts!==null?fmt(m.ts,2)+'s':'—'})`, ok: !m.diverged && m.ts !== null && m.ts < 4.0 }
+        ];
+      }
+    },
+    {
+      id: 'm2',
+      title: 'Missione 2 — Forno Industriale',
+      desc: 'Porta il forno a 200 °C con apertura sportello attiva (40 °C). Evita sovraelongazioni eccessive (S% < 5%) e mantieni |e∞| < 1 °C.',
+      note: 'Suggerimento: regola un PI o PID dolce per non superare i 210 °C e recuperare il calore perso all’apertura dello sportello.',
+      load() {
+        loadPlant('forno', false);
+        state.r0 = 200; state.refType = 'step';
+        state.distOn = true; state.distAmp = 40; state.distTime = 7.0;
+        state.noiseOn = false; state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.kp = 0.12; state.ki = 0; state.kd = 0;
+      },
+      eval() {
+        const m = state.metrics;
+        return [
+          { label: 'Forno 200 °C + Sportello', ok: state.plantId === 'forno' && state.distOn && Math.abs(state.r0 - 200) < 1 },
+          { label: `S% < 5% (ora ${fmt(m.overshoot,1)}%)`, ok: !m.diverged && m.overshoot < 5 },
+          { label: `|e∞| < 1 °C (ora ${fmt(Math.abs(m.eInf),2)})`, ok: !m.diverged && Math.abs(m.eInf) < 1 }
+        ];
+      }
+    },
+    {
+      id: 'm3',
+      title: 'Missione 3 — Drone in Quota',
+      desc: 'Mantieni il drone fermo a 10 m vincendo la gravità costante (mg = 9.81 N), con S% < 15%, |e∞| < 0.1 m e ts < 5 s.',
+      note: 'Suggerimento: la gravità è un disturbo di carico costante a valle del regolatore. Serve un PID completo (I per la gravità, D per smorzare!).',
+      load() {
+        loadPlant('drone', false);
+        state.r0 = 10; state.refType = 'step';
+        state.distOn = false; state.noiseOn = false; state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.kp = 8.0; state.ki = 0; state.kd = 4.0;
+      },
+      eval() {
+        const m = state.metrics;
+        return [
+          { label: 'Drone a quota 10 m', ok: state.plantId === 'drone' && Math.abs(state.r0 - 10) < 0.1 },
+          { label: `S% < 15% (ora ${fmt(m.overshoot,1)}%)`, ok: !m.diverged && m.overshoot < 15 },
+          { label: `|e∞| < 0.1 m (ora ${fmt(Math.abs(m.eInf),2)})`, ok: !m.diverged && Math.abs(m.eInf) < 0.1 },
+          { label: `ts < 5.0 s (ora ${m.ts!==null?fmt(m.ts,2)+'s':'—'})`, ok: !m.diverged && m.ts !== null && m.ts < 5.0 }
+        ];
+      }
+    },
+    {
+      id: 'm4',
+      title: 'Missione 4 — Rumore e Derivata Filtrata',
+      desc: 'Sul Nastro MAT (1000 rpm) con rumore encoder attivo, limita le vibrazioni del comando u(t) (ripple ≤ 0.8 V) regolando Kd e il filtro Tf, mantenendo |e∞| < 10 rpm e S% < 12%.',
+      note: 'Suggerimento: con Tf molto piccolo la derivata amplifica il rumore! Aumenta Tf (es. 0.10–0.25 s) o riduci Kd osservando uD(t).',
+      load() {
+        loadPlant('mat', false);
+        state.r0 = 1000; state.refType = 'step';
+        state.distOn = false; state.noiseOn = true; state.noiseAmp = 18;
+        state.satOn = true; state.antiWindup = true; state.hNonUnit = false;
+        state.tfOn = true; state.tf = 0.01;
+        state.kp = 0.025; state.ki = 0.055; state.kd = 0.012;
+      },
+      eval() {
+        const m = state.metrics;
+        return [
+          { label: 'Nastro MAT + Rumore attivo', ok: state.plantId === 'mat' && state.noiseOn },
+          { label: `Ripple u ≤ 0.8 V (ora ${fmt(m.uRipple,2)} V)`, ok: !m.diverged && m.uRipple <= 0.8 },
+          { label: `|e∞| < 10 rpm (ora ${fmt(Math.abs(m.eInf),1)})`, ok: !m.diverged && Math.abs(m.eInf) < 10 },
+          { label: `S% < 12% (ora ${fmt(m.overshoot,1)}%)`, ok: !m.diverged && m.overshoot < 12 }
+        ];
+      }
+    }
+  ];
+
+
+  /* =========================================================================
+   * 14. AGGIORNAMENTO UI, KPI, SFIDE & RIEPILOGO
+   * ========================================================================= */
+  function updateKPIs() {
+    const m = state.metrics, p = getPlant(), sim = state.sim;
+    const dec = p.yMax >= 100 ? 1 : 2;
+    $('kpiTr').textContent = m.tr !== null ? `${fmt(m.tr, 2)} s` : '—';
+    $('kpiOs').textContent = state.refType === 'step' && !m.diverged ? `${fmt(m.overshoot, 1)} %` : '—';
+    $('kpiTs').textContent = m.ts !== null ? `${fmt(m.ts, 2)} s` : (state.refType === 'step' ? '> fin.' : '—');
+    $('kpiTsSub').textContent = state.distOn ? `Prima di td (${fmt(state.distTime,1)}s)` : 'Entro banda ±2%';
+    $('kpiEinf').textContent = m.diverged ? '∞' : `${fmt(m.eInf, dec)} ${p.unit}`;
+    $('kpiEinfSub').textContent = m.diverged ? 'Divergente' : `(${fmt(m.eInfPct, 1)}% del ref.)`;
+
+    $('kpiState').textContent = m.sysState;
+    $('kpiStateCard').className = `kpi-card ${m.stateClass}`;
+    $('kpiStateSub').textContent = p.id === 'mat'
+      ? `s_slip,∞ = ${fmt(m.slipInf,1)}% | rip. u=${fmt(m.uRipple,2)}V`
+      : `Ripple u = ${fmt(m.uRipple, 2)} ${p.uUnit}`;
+
+    $('satLamp').textContent = m.saturatedAny ? 'SAT!' : 'OK';
+    $('satLamp').className = `sat-lamp${m.saturatedAny ? ' on' : ''}`;
+    $('pidTypeBadge').textContent = getPidLabel();
+
+    const tCur = sim.tArr[clamp(state.curIdx, 0, sim.N - 1)];
+    $('timeReadout').textContent = `t = ${fmt(tCur, 2)} / ${fmt(sim.Tmax, 2)} s`;
+    $('timeScrubber').value = Math.round((state.curIdx / (sim.N - 1)) * 1000);
+  }
+
+  function updatePIDInputsUI() {
+    const p = getPlant();
+    const sc = state.hNonUnit ? (1 / p.hReal) : 1;
+    const kpM = p.kpMax * sc, kiM = p.kiMax * sc, kdM = p.kdMax * sc;
+
+    $('kpSlider').max = kpM; $('kpSlider').step = (kpM / 300).toPrecision(2);
+    $('kpSlider').value = clamp(state.kp, 0, kpM);
+    $('kpNum').value = Number(state.kp.toPrecision(4));
+
+    if (state.notation === 'par') {
+      $('iParamName').textContent = 'Ki'; $('dParamName').textContent = 'Kd';
+      $('iSlider').max = kiM; $('iSlider').step = (kiM / 300).toPrecision(2);
+      $('iSlider').value = clamp(state.ki, 0, kiM); $('iNum').value = Number(state.ki.toPrecision(4));
+      $('dSlider').max = kdM; $('dSlider').step = (kdM / 300).toPrecision(2);
+      $('dSlider').value = clamp(state.kd, 0, kdM); $('dNum').value = Number(state.kd.toPrecision(4));
+      $('tiHint').textContent = `Equiv. ISA: Ti = ${state.ki > 1e-6 ? fmt(state.kp / state.ki, 2) + ' s' : '∞ (off)'}`;
+      $('tdHint').textContent = `Equiv. ISA: Td = ${state.kp > 1e-6 ? fmt(state.kd / state.kp, 3) + ' s' : '0 s'}`;
+    } else {
+      $('iParamName').textContent = 'Ti [s]'; $('dParamName').textContent = 'Td [s]';
+      const tiV = state.ki > 1e-6 ? state.kp / state.ki : 0;
+      $('iSlider').max = 20; $('iSlider').step = 0.05;
+      $('iSlider').value = clamp(tiV, 0, 20); $('iNum').value = tiV > 0 ? Number(tiV.toFixed(2)) : 0;
+      const tdV = state.kp > 1e-6 ? state.kd / state.kp : 0;
+      $('dSlider').max = 4; $('dSlider').step = 0.005;
+      $('dSlider').value = clamp(tdV, 0, 4); $('dNum').value = Number(tdV.toFixed(3));
+      $('tiHint').textContent = state.ki > 1e-6 ? `Equiv. Ki = ${fmt(state.ki, 4)}  (0 = ∞)` : 'Ti = ∞ (I esclusa)';
+      $('tdHint').textContent = `Equiv. Kd = ${fmt(state.kd, 4)}`;
+    }
+
+    // Sync Bode sliders
+    $('bodeKp').max = $('kpSlider').max; $('bodeKp').step = $('kpSlider').step; $('bodeKp').value = $('kpSlider').value;
+    $('bodeKpVal').textContent = fmt(state.kp, 3);
+    $('bodeIName').textContent = $('iParamName').textContent;
+    $('bodeI').max = $('iSlider').max; $('bodeI').step = $('iSlider').step; $('bodeI').value = $('iSlider').value;
+    $('bodeIVal').textContent = state.notation === 'par' ? fmt(state.ki, 3) : (state.ki > 1e-6 ? fmt(state.kp/state.ki,2)+'s' : '∞');
+    $('bodeDName').textContent = $('dParamName').textContent;
+    $('bodeD').max = $('dSlider').max; $('bodeD').step = $('dSlider').step; $('bodeD').value = $('dSlider').value;
+    $('bodeDVal').textContent = state.notation === 'par' ? fmt(state.kd, 4) : (state.kp > 1e-6 ? fmt(state.kd/state.kp,3)+'s' : '0s');
+    $('bodeTf').value = state.tf; $('bodeTfVal').textContent = `${fmt(getTfEff(), 3)} s`;
+    $('bodePlantName').textContent = p.shortName;
+    $('bodeHVal').textContent = state.hNonUnit ? `${p.hReal.toFixed(4)} V/${p.unit}` : '1 (unitaria)';
+  }
+
+  function updateChallengesUI() {
+    const grid = $('challengesGrid');
+    grid.innerHTML = '';
+    CHALLENGES.forEach(ch => {
+      const checks = ch.eval();
+      if (checks.every(c => c.ok) && (state.activeChallengeId === ch.id || !state.completedChallenges[ch.id])) {
+        state.completedChallenges[ch.id] = {
+          kp: state.kp, ki: state.ki, kd: state.kd, tf: getTfEff(),
+          os: state.metrics.overshoot, einf: state.metrics.eInf, ts: state.metrics.ts
+        };
+      }
+      const done = Boolean(state.completedChallenges[ch.id]);
+      const card = document.createElement('div');
+      card.className = `ch-card${done ? ' done' : ''}`;
+      card.innerHTML = `
+        <div>
+          <div class="ch-head">
+            <h3 style="font-size:0.94rem; color:var(--navy);">${ch.title}</h3>
+            <span class="ch-badge ${done ? 'done' : 'todo'}">${done ? '✓ Completata' : 'Da fare'}</span>
+          </div>
+          <p style="font-size:0.81rem; margin:6px 0 8px;">${ch.desc}</p>
+          <ul class="ch-list">${checks.map(c => `<li><strong style="color:${c.ok?'var(--col-i)':'var(--col-err)'};">${c.ok?'✓':'✗'}</strong> ${c.label}</li>`).join('')}</ul>
+          <div class="ch-note" style="margin-top:8px;">${ch.note}</div>
+        </div>
+        <button type="button" class="btn primary full" data-load-ch="${ch.id}">Avvia Sfida nel Laboratorio →</button>
+      `;
+      grid.appendChild(card);
+    });
+
+    const banner = $('activeChallengeBanner');
+    if (state.activeChallengeId) {
+      const ch = CHALLENGES.find(c => c.id === state.activeChallengeId);
+      const checks = ch.eval(), ok = checks.every(c => c.ok);
+      banner.className = `challenge-banner visible${ok ? ' passed' : ''}`;
+      $('cbTitle').textContent = ok ? `🎉 ${ch.title} — COMPLETATA!` : `🎯 ${ch.title}`;
+      $('cbDesc').textContent = ch.desc;
+      $('cbChips').innerHTML = checks.map(c => `<span class="chip ${c.ok?'ok':'ko'}">${c.ok?'✓':'✗'} ${c.label}</span>`).join('');
+    } else banner.className = 'challenge-banner';
+    updateSummaryText();
+  }
+
+  function updateSummaryText() {
+    const name = ($('studentName').value || '[Inserire Nome e Cognome]').trim();
+    const cls = ($('studentClass').value || '5ET').trim();
+    const lines = [
+      `RIEPILOGO ESERCITAZIONE — SIMULATORE PID INTERATTIVO (Classe 5ET)`,
+      `Studente: ${name}   |   Classe: ${cls}   |   Data: ${new Date().toLocaleDateString('it-IT')}`,
+      `Docente: Prof. Nicola Di Giacomo — I.I.S. Ettore Majorana, Cesano Maderno`,
+      `------------------------------------------------------------------------`,
+      `Sfide completate: ${Object.keys(state.completedChallenges).length} / ${CHALLENGES.length}`, ``
+    ];
+    CHALLENGES.forEach(ch => {
+      const s = state.completedChallenges[ch.id];
+      if (s) {
+        lines.push(`[✓] ${ch.title}`);
+        lines.push(`    Kp=${fmt(s.kp,4)}, Ki=${fmt(s.ki,4)}, Kd=${fmt(s.kd,4)}, Tf=${fmt(s.tf,3)}s  |  S%=${fmt(s.os,1)}%, e∞=${fmt(s.einf,2)}, ts=${s.ts!==null?fmt(s.ts,2)+'s':'—'}`);
+      } else lines.push(`[ ] ${ch.title} — Non ancora completata`);
+    });
+    $('summaryPre').textContent = lines.join('\n');
+  }
+
+  function recomputeAll(keepCursor = true) {
+    runSimulation();
+    if (!keepCursor) state.curIdx = state.sim.N - 1;
+    computeBode();
+    updatePIDInputsUI();
+    updateKPIs();
+    updateBlockDiagram();
+    renderInspector();
+    drawPlantAnimation();
+    if (state.tab === 'lab') drawTimeCharts();
+    if (state.tab === 'bode') drawBodeCharts();
+    updateChallengesUI();
+  }
+
+  function loadPlant(id, applyDefaultPreset = true) {
+    state.plantId = id;
+    if (id !== 'mat' && ['Ginv', 'F', 'Feq', 'Gmat'].includes(state.inspKey)) state.inspKey = null;
+    if (id === 'mat' && state.inspKey === 'G') state.inspKey = null;
+
+    const p = getPlant();
+    $('plantSelect').value = id;
+    $('animTitle').textContent = `Impianto Animato — ${p.name}`;
+    $('freePlantPanel').classList.toggle('hidden', id !== 'free');
+    $('matTelemetryWrap').classList.toggle('hidden', id !== 'mat');
+    $('toggleNsLabel').classList.toggle('hidden', id !== 'mat');
+
+    // Preset rapidi dinamici
+    $('presetRow').innerHTML = p.presets.map(pr =>
+      `<button type="button" class="btn sm ${pr.cls}" data-preset="${pr.key}">${pr.label}</button>`
+    ).join('');
+
+    state.r0 = p.defaultR0;
+    $('r0Label').textContent = `Setpoint fisico y_des [${p.unit}]`;
+    $('r0Slider').min = p.r0Min; $('r0Slider').max = p.r0Max; $('r0Slider').step = p.r0Step; $('r0Slider').value = state.r0;
+    $('r0Num').value = state.r0; $('r0Num').step = p.r0Step;
+
+    state.distAmp = p.distDefaultAmp; state.distTime = p.distTime;
+    $('quickDistBtn').textContent = p.distBtnText;
+    $('distAmpLabel').textContent = `Ampiezza d [${p.distUnit}]`;
+    $('distAmpSlider').min = p.distMin; $('distAmpSlider').max = p.distMax; $('distAmpSlider').step = p.distStep; $('distAmpSlider').value = state.distAmp;
+    $('distAmpVal').textContent = `${state.distAmp} ${p.distUnit}`;
+    $('distTimeSlider').min = 0.5; $('distTimeSlider').max = (p.Tmax - 1).toFixed(1); $('distTimeSlider').step = 0.2;
+    $('distTimeSlider').value = state.distTime; $('distTimeVal').textContent = `${fmt(state.distTime,1)} s`;
+
+    state.noiseAmp = p.noiseDefault;
+    $('noiseSlider').max = p.noiseMax; $('noiseSlider').step = (p.noiseMax / 50).toPrecision(2); $('noiseSlider').value = state.noiseAmp;
+    $('noiseVal').textContent = `${state.noiseAmp} ${p.unit}`;
+    $('satRangeText').textContent = `Limiti attuatore: ${p.satDesc}`;
+
+    if (applyDefaultPreset) {
+      const opt = p.presets.find(x => x.key === 'pid') || p.presets[0];
+      const sc = state.hNonUnit ? (1 / p.hReal) : 1;
+      state.kp = opt.kp * sc; state.ki = opt.ki * sc; state.kd = opt.kd * sc;
+    }
+    syncRealityUI();
+  }
+
+  function syncRealityUI() {
+    const p = getPlant();
+    $('distCheck').checked = state.distOn;
+    $('distSub').classList.toggle('hidden', !state.distOn);
+    $('quickDistBtn').classList.toggle('active', state.distOn);
+    $('hCheck').checked = state.hNonUnit;
+    $('hInfo').classList.toggle('hidden', !state.hNonUnit);
+    if (state.hNonUnit) $('hInfo').textContent = `H = 10 V / ${p.yMax} ${p.unit} = ${p.hReal.toFixed(5)} V/${p.unit}`;
+    $('noiseCheck').checked = state.noiseOn;
+    $('noiseSub').classList.toggle('hidden', !state.noiseOn);
+    $('tfCheck').checked = state.tfOn;
+    $('tfSub').classList.toggle('hidden', !state.tfOn);
+    $('tfSlider').value = state.tf; $('tfVal').textContent = `${fmt(state.tf, 3)} s`;
+    $('satCheck').checked = state.satOn;
+    $('satSub').classList.toggle('hidden', !state.satOn);
+    $('awCheck').checked = state.antiWindup;
+  }
+
+  /* =========================================================================
+   * 15. EVENTI UTENTE
+   * ========================================================================= */
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      state.tab = btn.dataset.tab;
+      $(`tab-${state.tab}`).classList.add('active');
+      requestAnimationFrame(() => {
+        if (state.tab === 'lab') { drawPlantAnimation(); drawTimeCharts(); }
+        if (state.tab === 'bode') drawBodeCharts();
+        if (state.tab === 'sfide') updateChallengesUI();
+      });
+    });
+  });
+
+  // Click sullo schema a blocchi SVG -> apre/aggiorna Ispettore di Laplace
+  $('blockSvg').addEventListener('click', e => {
+    const target = e.target.closest('[data-insp]');
+    if (!target) return;
+    const key = target.dataset.insp;
+    state.inspKey = (state.inspKey === key) ? null : key;
+    updateBlockDiagram();
+    renderInspector();
+  });
+  $('btnQuickLW').addEventListener('click', () => { state.inspKey = 'LW'; updateBlockDiagram(); renderInspector(); });
+  $('inspBtnLW').addEventListener('click', () => { state.inspKey = 'LW'; updateBlockDiagram(); renderInspector(); });
+  $('inspCloseBtn').addEventListener('click', () => { state.inspKey = null; updateBlockDiagram(); renderInspector(); });
+
+  $('plantSelect').addEventListener('change', e => { loadPlant(e.target.value, true); recomputeAll(false); });
+
+  $('freeOrderToggle').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('freeOrderToggle').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.freeOrder = +b.dataset.order;
+    $('freeOrd1Box').classList.toggle('hidden', state.freeOrder !== 1);
+    $('freeOrd2Box').classList.toggle('hidden', state.freeOrder !== 2);
+    recomputeAll();
+  });
+  $('freeIntCheck').addEventListener('change', e => { state.freeInt = e.target.checked; recomputeAll(); });
+  $('freeK').addEventListener('input', e => { state.freeK = +e.target.value; $('freeKVal').textContent = fmt(state.freeK,1); recomputeAll(); });
+  $('freeTau').addEventListener('input', e => { state.freeTau = +e.target.value; $('freeTauVal').textContent = fmt(state.freeTau,1); recomputeAll(); });
+  $('freeWn').addEventListener('input', e => { state.freeWn = +e.target.value; $('freeWnVal').textContent = fmt(state.freeWn,1); recomputeAll(); });
+  $('freeZeta').addEventListener('input', e => { state.freeZeta = +e.target.value; $('freeZetaVal').textContent = fmt(state.freeZeta,2); recomputeAll(); });
+
+  $('refTypeToggle').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('refTypeToggle').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); state.refType = b.dataset.ref; recomputeAll();
+  });
+  $('r0Slider').addEventListener('input', e => { state.r0 = +e.target.value; $('r0Num').value = state.r0; recomputeAll(); });
+  $('r0Num').addEventListener('change', e => { state.r0 = Math.max(0, +e.target.value || 0); $('r0Slider').value = state.r0; recomputeAll(); });
+
+  $('notationToggle').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('notationToggle').querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active'); state.notation = b.dataset.not; updatePIDInputsUI(); renderInspector();
+  });
+
+  $('presetRow').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const p = getPlant(), pr = p.presets.find(x => x.key === b.dataset.preset);
+    if (!pr) return;
+    const sc = state.hNonUnit ? (1 / p.hReal) : 1;
+    state.kp = pr.kp * sc; state.ki = pr.ki * sc; state.kd = pr.kd * sc;
+    recomputeAll();
+  });
+
+  function setKp(v) {
+    const old = state.kp; state.kp = Math.max(0, v);
+    if (state.notation === 'isa' && old > 1e-6) {
+      const ti = state.ki > 1e-6 ? old / state.ki : 0, td = state.kd / old;
+      state.ki = ti > 0 ? state.kp / ti : 0; state.kd = state.kp * td;
+    }
+    recomputeAll();
+  }
+  function setI(v) { v = Math.max(0, v); state.ki = state.notation === 'par' ? v : (v > 1e-5 ? state.kp / v : 0); recomputeAll(); }
+  function setD(v) { v = Math.max(0, v); state.kd = state.notation === 'par' ? v : state.kp * v; recomputeAll(); }
+
+  $('kpSlider').addEventListener('input', e => setKp(+e.target.value));
+  $('kpNum').addEventListener('change', e => setKp(+e.target.value || 0));
+  $('iSlider').addEventListener('input', e => setI(+e.target.value));
+  $('iNum').addEventListener('change', e => setI(+e.target.value || 0));
+  $('dSlider').addEventListener('input', e => setD(+e.target.value));
+  $('dNum').addEventListener('change', e => setD(+e.target.value || 0));
+  $('bodeKp').addEventListener('input', e => setKp(+e.target.value));
+  $('bodeI').addEventListener('input', e => setI(+e.target.value));
+  $('bodeD').addEventListener('input', e => setD(+e.target.value));
+  $('bodeTf').addEventListener('input', e => { state.tf = +e.target.value; state.tfOn = true; syncRealityUI(); recomputeAll(); });
+
+  $('quickDistBtn').addEventListener('click', () => { state.distOn = !state.distOn; syncRealityUI(); recomputeAll(); });
+  $('distCheck').addEventListener('change', e => { state.distOn = e.target.checked; syncRealityUI(); recomputeAll(); });
+  $('distAmpSlider').addEventListener('input', e => { state.distAmp = +e.target.value; $('distAmpVal').textContent = `${state.distAmp} ${getPlant().distUnit}`; recomputeAll(); });
+  $('distTimeSlider').addEventListener('input', e => { state.distTime = +e.target.value; $('distTimeVal').textContent = `${fmt(state.distTime,1)} s`; recomputeAll(); });
+
+  $('hCheck').addEventListener('change', e => {
+    const prev = getH(); state.hNonUnit = e.target.checked;
+    const ratio = prev / getH();
+    state.kp *= ratio; state.ki *= ratio; state.kd *= ratio;
+    syncRealityUI(); recomputeAll();
+    showToast(state.hNonUnit ? 'Trasduttore reale 0–10 V attivo (guadagni scalati per mantenere L(s))' : 'Retroazione unitaria H = 1 attiva');
+  });
+
+  $('noiseCheck').addEventListener('change', e => { state.noiseOn = e.target.checked; syncRealityUI(); recomputeAll(); });
+  $('noiseSlider').addEventListener('input', e => { state.noiseAmp = +e.target.value; $('noiseVal').textContent = `${state.noiseAmp} ${getPlant().unit}`; recomputeAll(); });
+  $('regenNoiseBtn').addEventListener('click', () => { state.noiseSeed = (state.noiseSeed * 1664525 + 1013904223) >>> 0; genNoise(state.noiseSeed); recomputeAll(); });
+  $('tfCheck').addEventListener('change', e => { state.tfOn = e.target.checked; syncRealityUI(); recomputeAll(); });
+  $('tfSlider').addEventListener('input', e => { state.tf = +e.target.value; $('tfVal').textContent = `${fmt(state.tf,3)} s`; recomputeAll(); });
+  $('satCheck').addEventListener('change', e => { state.satOn = e.target.checked; syncRealityUI(); recomputeAll(); });
+  $('awCheck').addEventListener('change', e => { state.antiWindup = e.target.checked; recomputeAll(); });
+
+  ['showNs', 'showUtot', 'showUp', 'showUi', 'showUd'].forEach(id => {
+    $(id).addEventListener('change', e => { state[id] = e.target.checked; drawTimeCharts(); });
+  });
+
+  $('challengesGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-load-ch]'); if (!btn) return;
+    const ch = CHALLENGES.find(c => c.id === btn.dataset.loadCh); if (!ch) return;
+    state.activeChallengeId = ch.id;
+    ch.load(); syncRealityUI();
+    document.querySelector('.tab-btn[data-tab="lab"]').click();
+    recomputeAll(false);
+    showToast(`Sfida avviata: ${ch.title}`);
+  });
+  $('cbCloseBtn').addEventListener('click', () => { state.activeChallengeId = null; updateChallengesUI(); });
+
+  $('studentName').addEventListener('input', updateSummaryText);
+  $('studentClass').addEventListener('input', updateSummaryText);
+  $('btnCopySummary').addEventListener('click', () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = $('summaryPre').textContent;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast('Riepilogo copiato negli appunti!');
+    } catch { showToast('Seleziona manualmente il testo per copiarlo.'); }
+  });
+  $('btnPrintSummary').addEventListener('click', () => window.print());
+
+  // Controlli Play / Pausa / Reset / Speed (0.5x, 1x, 2x)
+  $('btnPlay').addEventListener('click', () => {
+    if (state.curIdx >= state.sim.N - 2) state.curIdx = 0;
+    state.playing = true; state.lastFrameTs = performance.now();
+  });
+  $('btnPause').addEventListener('click', () => { state.playing = false; });
+  $('btnReset').addEventListener('click', () => {
+    state.playing = false; state.curIdx = 0;
+    updateKPIs(); updateBlockDiagram(); renderInspector(); drawPlantAnimation(); drawTimeCharts();
+  });
+  const speeds = [0.5, 1, 2];
+  $('btnSpeed').addEventListener('click', () => {
+    state.speed = speeds[(speeds.indexOf(state.speed) + 1) % speeds.length];
+    $('btnSpeed').textContent = `${state.speed}x`;
+  });
+  $('timeScrubber').addEventListener('input', e => {
+    state.playing = false;
+    state.curIdx = Math.round((+e.target.value / 1000) * (state.sim.N - 1));
+    updateKPIs(); updateBlockDiagram(); renderInspector(); drawPlantAnimation(); drawTimeCharts();
+  });
+
+  // Tooltip grafici
+  const tooltip = $('chartTooltip');
+  ['chartY', 'chartE', 'chartU', 'bodeMagCanvas', 'bodePhaseCanvas'].forEach(cid => {
+    const cv = $(cid);
+    cv.addEventListener('mousemove', e => {
+      const meta = chartMeta[cid]; if (!meta) return;
+      const rect = cv.getBoundingClientRect(), mx = e.clientX - rect.left;
+      const pw = meta.w - meta.pad.l - meta.pad.r;
+      if (mx < meta.pad.l || mx > meta.pad.l + pw) { tooltip.style.display = 'none'; return; }
+      const fr = (mx - meta.pad.l) / pw;
+      if (meta.type === 'BODE') {
+        const b = state.bode, i = clamp(Math.round(fr * (b.nPts - 1)), 0, b.nPts - 1);
+        tooltip.innerHTML = `ω = ${fmt(b.wArr[i],3)} rad/s<br>|L| = ${fmt(b.magArr[i],1)} dB<br>∠L = ${fmt(b.phArr[i],1)}°`;
+      } else {
+        const sim = state.sim, p = getPlant(), i = clamp(Math.round(fr * (sim.N - 1)), 0, sim.N - 1);
+        const su = state.hNonUnit ? 'V' : p.unit;
+        if (meta.type === 'Y') tooltip.innerHTML = `t = ${fmt(sim.tArr[i],2)} s<br>y = ${fmt(sim.yArr[i],1)} ${p.unit}<br>r = ${fmt(sim.rPhysArr[i],1)} ${p.unit}` + (p.id==='mat'?`<br>ns = ${fmt(sim.nsArr[i],0)} rpm`:'');
+        if (meta.type === 'E') tooltip.innerHTML = `t = ${fmt(sim.tArr[i],2)} s<br>e = ${fmt(sim.eArr[i],2)} ${su}`;
+        if (meta.type === 'U') tooltip.innerHTML = `t = ${fmt(sim.tArr[i],2)} s<br>u = ${fmt(sim.uTotArr[i],2)} ${p.uUnit}<br>uP=${fmt(sim.uPArr[i],2)} | uI=${fmt(sim.uIArr[i],2)} | uD=${fmt(sim.uDArr[i],2)}`;
+      }
+      tooltip.style.display = 'block';
+      tooltip.style.left = `${Math.min(window.innerWidth - 220, e.clientX + 14)}px`;
+      tooltip.style.top = `${Math.max(10, e.clientY - 12)}px`;
+    });
+    cv.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+  });
+
+  // Loop animazione
+  function animLoop(ts) {
+    if (state.playing && state.sim && state.tab === 'lab') {
+      const el = Math.min(0.05, (ts - state.lastFrameTs) / 1000);
+      state.lastFrameTs = ts;
+      const dIdx = Math.max(1, Math.round((el * state.speed) / state.sim.dt));
+      state.curIdx = Math.min(state.sim.N - 1, state.curIdx + dIdx);
+      state.beltOffset += (state.sim.yArr[state.curIdx] / 1000) * el * 145 * state.speed;
+      state.propAngle += el * (14 + 24 * clamp(state.sim.uTotArr[state.curIdx] / 20, 0, 2));
+      updateKPIs(); updateBlockDiagram(); if (state.inspKey) renderInspector();
+      drawPlantAnimation(); drawTimeCharts();
+      if (state.curIdx >= state.sim.N - 1) state.playing = false;
+    } else state.lastFrameTs = ts;
+    requestAnimationFrame(animLoop);
+  }
+
+  window.addEventListener('resize', () => {
+    if (state.tab === 'lab') { drawPlantAnimation(); drawTimeCharts(); }
+    if (state.tab === 'bode') drawBodeCharts();
+  });
+
+  // Avvio iniziale sul Nastro ELVI — MAT Trifase + Inverter V/f
+  loadPlant('mat', true);
+  recomputeAll(false);
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>
